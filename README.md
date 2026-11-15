@@ -52,6 +52,14 @@ An end-to-end project on the Medical Insurance dataset combining rigorous statis
   - **Mathematical Parity:** Matches Scikit-Learn's analytical OLS solver with exact decimal precision ($R^2 = 0.7510$, RMSE = $6,234.61).
   - Dedicated [Mini Project 4 README](miniproject_04_linear_regression/README.md).
 
+### 5. ❤️ [Mini Project 5: Heart Disease Classification & Streamlit Web App (`miniproject_05_heart_disease_prediction/`)](miniproject_05_heart_disease_prediction/)
+An end-to-end Machine Learning classification and interactive web application for patient heart disease risk evaluation.
+- **Key Features:**
+  - Machine learning classification using K-Nearest Neighbors (KNN) model with StandardScaler preprocessing.
+  - Interactive Streamlit web interface with real-time risk predictions and probability scores.
+  - Complete preprocessing pipeline handling categorical one-hot encoding and runtime feature alignment.
+  - Dedicated [Mini Project 5 README](miniproject_05_heart_disease_prediction/README.md).
+
 ---
 
 ## 🚀 How to Run Locally
@@ -64,7 +72,7 @@ An end-to-end project on the Medical Insurance dataset combining rigorous statis
 
 2. **Install Dependencies:**
    ```bash
-   pip install numpy pandas scipy matplotlib seaborn scikit-learn
+   pip install numpy pandas scipy matplotlib seaborn scikit-learn streamlit joblib
    ```
 
 3. **Run any project:**
@@ -73,6 +81,7 @@ An end-to-end project on the Medical Insurance dataset combining rigorous statis
    - **Mini Project 2 (Sales):** `python miniproject_02_data_cleaning_and_eda/sales_analysis.py`
    - **Mini Project 3:** `python miniproject_03_eda_sql/eda_sql_report.py`
    - **Mini Project 4:** `python miniproject_04_linear_regression/linear_regression_scratch.py`
+   - **Mini Project 5:** `streamlit run miniproject_05_heart_disease_prediction/app.py`
 
 ---
 *⭐ Feel free to explore the code. More Machine Learning models, deep learning architectures, and end-to-end pipelines will be added as I progress further in my roadmap!*
