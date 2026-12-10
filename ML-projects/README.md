@@ -7,3 +7,4 @@ A curated collection of end-to-end Machine Learning projects covering data prepr
 | # | Project | Problem Type | Key Stack | Status |
 |---|---------|--------------|-----------|--------|
 | 01 | [Telco Customer Churn Prediction](./01-Telco-Customer-Churn-Prediction) | Binary Classification | Scikit-Learn, XGBoost, Pandas, Streamlit | Completed |
+| 02 | [California House Price Prediction](./02-House-Price-Prediction) | Regression | Scikit-Learn, XGBoost, PyDeck, Altair, Streamlit | Completed |
