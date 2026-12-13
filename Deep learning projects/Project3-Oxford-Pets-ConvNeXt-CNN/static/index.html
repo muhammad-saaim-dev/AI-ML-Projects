@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oxford Pets Vision Studio · ConvNeXt-Base</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="4" r="2"/>
+            <circle cx="18" cy="8" r="2"/>
+            <circle cx="20" cy="16" r="2"/>
+            <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Oxford Pets Vision Studio</h1>
+          <p class="brand-sub">ConvNeXt-Base · 37-Breed Transfer Learning Inspector</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="status-pill" class="status-pill status-loading">
+          <span class="status-dot"></span>
+          <span id="status-text">Connecting to model...</span>
+        </div>
+        <nav class="nav-tabs" role="tablist" aria-label="Workspace views">
+          <button class="nav-tab active" data-tab="single" role="tab" aria-selected="true">Single Inspect</button>
+          <button class="nav-tab" data-tab="batch" role="tab" aria-selected="false">Batch Test</button>
+          <button class="nav-tab" data-tab="model" role="tab" aria-selected="false">37 Breeds &amp; Model</button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="global-alert" class="alert hidden" role="alert">
+      <span id="global-alert-text"></span>
+      <button id="global-alert-close" class="icon-btn" aria-label="Dismiss error">&times;</button>
+    </div>
+
+    <!-- TAB 1: SINGLE INSPECT -->
+    <section id="tab-single" class="tab-panel active">
+      <div class="inspect-grid">
+        <!-- Left Column: Input & Visual Stage -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Input Image &amp; Attention</h2>
+              <p class="muted">Drop a pet photo, browse a file, paste from clipboard (Ctrl+V), or try a sample.</p>
+            </div>
+            <div class="header-actions">
+              <button id="btn-rerun" class="btn btn-ghost btn-sm" disabled>Re-run</button>
+              <button id="btn-clear" class="btn btn-ghost btn-sm" disabled>Clear</button>
+            </div>
+          </div>
+
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload pet image">
+            <input id="file-input" type="file" accept="image/*" hidden />
+            <div class="dropzone-empty" id="dropzone-empty">
+              <div class="upload-icon">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <p class="dropzone-title">Drop your cat or dog image here</p>
+              <p class="dropzone-sub">JPG, PNG, WEBP up to 15 MB · or <span class="accent-link">click to browse</span> · or paste image</p>
+            </div>
+
+            <div class="stage hidden" id="visual-stage">
+              <div class="stage-frame" id="stage-frame">
+                <div class="stage-canvas">
+                  <img id="stage-base-img" alt="Pet preview" />
+                  <img id="stage-overlay-img" class="stage-overlay hidden" alt="Grad-CAM attention overlay" />
+                </div>
+                <div id="infer-loader" class="stage-loader hidden">
+                  <div class="spinner"></div>
+                  <span>Running ConvNeXt-Base...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Mode & Grad-CAM Controls -->
+          <div class="stage-toolbar">
+            <div class="segmented" role="group" aria-label="Visual layer mode">
+              <button class="seg-btn active" data-view="gradcam" id="view-gradcam">Grad-CAM</button>
+              <button class="seg-btn" data-view="input" id="view-input">224×224 Input</button>
+              <button class="seg-btn" data-view="original" id="view-original">Original</button>
+            </div>
+
+            <div class="opacity-control" id="opacity-control">
+              <label for="heatmap-opacity">Heatmap</label>
+              <input id="heatmap-opacity" type="range" min="0" max="100" value="72" />
+              <span id="opacity-value" class="mono">72%</span>
+            </div>
+          </div>
+
+          <div class="gradcam-legend" id="gradcam-legend">
+            <span class="legend-label" id="gradcam-target-label">Target: Top Prediction</span>
+            <div class="legend-scale">
+              <span>Low</span>
+              <div class="legend-bar"></div>
+              <span>High Focus</span>
+            </div>
+          </div>
+
+          <div class="options-row">
+            <label class="toggle-chip">
+              <input type="checkbox" id="opt-gradcam" checked />
+              <span>Compute Grad-CAM Heatmap</span>
+            </label>
+            <label class="select-chip">
+              <span>Top-K</span>
+              <select id="opt-topk">
+                <option value="5" selected>Top 5</option>
+                <option value="10">Top 10</option>
+                <option value="15">Top 15</option>
+              </select>
+            </label>
+            <button id="btn-replace" class="btn btn-secondary btn-sm">Upload Another</button>
+          </div>
+
+          <!-- Curated Sample Pets -->
+          <div class="samples-block">
+            <div class="samples-head">
+              <span class="section-label">Quick Sample Pets</span>
+              <span class="muted small">Click any image to test immediately</span>
+            </div>
+            <div id="samples-strip" class="samples-strip">
+              <span class="muted small">Loading samples...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Predictions & Telemetry -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Prediction &amp; Diagnostics</h2>
+              <p class="muted">Click any breed bar below to visualize its specific Grad-CAM attention.</p>
+            </div>
+            <span id="latency-badge" class="mono-badge hidden">-- ms</span>
+          </div>
+
+          <!-- Empty State -->
+          <div id="result-empty" class="result-empty">
+            <div class="empty-ring"></div>
+            <h3>Ready to Inspect</h3>
+            <p class="muted">Upload a pet photo or select a sample image on the left to inspect ConvNeXt-Base predictions, Cat/Dog confidence split, and Grad-CAM spatial focus.</p>
+          </div>
+
+          <!-- Active Prediction Content -->
+          <div id="result-body" class="result-body hidden">
+            <div class="hero-card">
+              <div class="hero-left">
+                <div class="hero-badges">
+                  <span id="hero-species" class="species-pill">--</span>
+                  <span id="hero-class-id" class="mono-pill">Class #--</span>
+                  <span id="hero-tier" class="tier-pill">--</span>
+                </div>
+                <h3 id="hero-breed" class="hero-breed">--</h3>
+                <p class="hero-meta" id="hero-meta">--</p>
+              </div>
+              <div class="hero-right">
+                <div class="confidence-readout">
+                  <span id="hero-prob" class="hero-prob">--%</span>
+                  <span class="confidence-caption">Confidence</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cat vs Dog Species Aggregate -->
+            <div class="species-card">
+              <div class="species-card-head">
+                <span class="section-label">Species Probability Aggregate</span>
+                <span class="muted small">Summed across 12 Cat &amp; 25 Dog classes</span>
+              </div>
+              <div class="species-split-labels">
+                <span class="cat-text">Cat: <strong id="cat-percent">0%</strong></span>
+                <span class="dog-text">Dog: <strong id="dog-percent">0%</strong></span>
+              </div>
+              <div class="species-split-bar">
+                <div id="cat-bar" class="species-seg-cat" style="width: 50%"></div>
+                <div id="dog-bar" class="species-seg-dog" style="width: 50%"></div>
+              </div>
+            </div>
+
+            <!-- Diagnostics Row -->
+            <div class="diag-grid">
+              <div class="diag-item">
+                <span class="diag-label">Top-2 Margin</span>
+                <strong id="diag-margin" class="mono">--</strong>
+              </div>
+              <div class="diag-item">
+                <span class="diag-label">Entropy</span>
+                <strong id="diag-entropy" class="mono">--</strong>
+              </div>
+              <div class="diag-item">
+                <span class="diag-label">Image Size</span>
+                <strong id="diag-size" class="mono">--</strong>
+              </div>
+              <div class="diag-item">
+                <span class="diag-label">Inference</span>
+                <strong id="diag-device" class="mono">--</strong>
+              </div>
+            </div>
+
+            <!-- Top-K Probabilities -->
+            <div class="topk-section">
+              <div class="topk-head">
+                <span class="section-label">Top Breed Probabilities</span>
+                <span class="muted small">Click row for class-specific Grad-CAM</span>
+              </div>
+              <div id="topk-list" class="topk-list"></div>
+            </div>
+          </div>
+
+          <!-- Session History -->
+          <div id="history-section" class="history-section hidden">
+            <div class="samples-head">
+              <span class="section-label">Session Test History</span>
+              <button id="btn-clear-history" class="text-btn">Clear history</button>
+            </div>
+            <div id="history-strip" class="history-strip"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BATCH TEST -->
+    <section id="tab-batch" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Batch Model Evaluation</h2>
+            <p class="muted">Test up to 16 pet images in one pass (fast no-grad mode) or evaluate all curated samples.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-batch-samples" class="btn btn-secondary">Test All Sample Pets</button>
+            <button id="btn-batch-export" class="btn btn-ghost" disabled>Export JSON</button>
+          </div>
+        </div>
+
+        <div id="batch-dropzone" class="dropzone dropzone-compact" tabindex="0" role="button">
+          <input id="batch-input" type="file" accept="image/*" multiple hidden />
+          <p class="dropzone-title">Drop multiple pet images here (up to 16)</p>
+          <p class="dropzone-sub">or <span class="accent-link">click to select multiple files</span></p>
+        </div>
+
+        <div id="batch-loading" class="batch-loading hidden">
+          <div class="spinner"></div>
+          <span>Running ConvNeXt-Base batch inference...</span>
+        </div>
+
+        <div id="batch-summary" class="batch-summary hidden">
+          <div class="stat-card">
+            <span class="diag-label">Images Tested</span>
+            <strong id="batch-total" class="mono">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="diag-label">Avg Confidence</span>
+            <strong id="batch-avg-conf" class="mono">0%</strong>
+          </div>
+          <div class="stat-card">
+            <span class="diag-label">Cats / Dogs</span>
+            <strong id="batch-split" class="mono">0 / 0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="diag-label">Total Time</span>
+            <strong id="batch-latency" class="mono">0 ms</strong>
+          </div>
+        </div>
+
+        <div id="batch-grid" class="batch-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 37 BREEDS & MODEL CARD -->
+    <section id="tab-model" class="tab-panel">
+      <div class="model-layout">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Model Architecture &amp; Training</h2>
+              <p class="muted">Extracted from training notebook &amp; verified checkpoint state_dict.</p>
+            </div>
+          </div>
+
+          <div class="kv-grid" id="model-specs"></div>
+
+          <div class="baseline-section">
+            <span class="section-label">Notebook Experiment Progression (Test Accuracy)</span>
+            <div id="baselines-list" class="baselines-list"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Supported 37 Pet Breeds</h2>
+              <p class="muted">Exact 0–36 class index mapping from <code>OxfordIIITPet</code>.</p>
+            </div>
+          </div>
+
+          <div class="breed-controls">
+            <input id="breed-search" type="search" class="search-input" placeholder="Search breed name or #id..." />
+            <div class="segmented" role="group" aria-label="Filter breeds by species">
+              <button class="seg-btn active" data-species="All">All (37)</button>
+              <button class="seg-btn" data-species="Cat">Cats (12)</button>
+              <button class="seg-btn" data-species="Dog">Dogs (25)</button>
+            </div>
+          </div>
+
+          <div id="breeds-grid" class="breeds-grid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
+

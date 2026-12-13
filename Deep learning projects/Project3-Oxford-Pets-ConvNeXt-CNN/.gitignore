@@ -1,0 +1,11 @@
+# Keep the training notebook tracked despite root *.ipynb ignore rule
+!*.ipynb
+
+# Large trained checkpoint (>100 MB GitHub limit - distribute via GitHub Releases)
+*.pth
+
+# Python & Jupyter cache
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+data/
