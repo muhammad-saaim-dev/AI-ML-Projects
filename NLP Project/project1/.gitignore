@@ -1,0 +1,7 @@
+# Large trained weights (>100 MB GitHub limit - distribute via GitHub Releases)
+*.safetensors
+
+# Python & Jupyter cache
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
