@@ -1,3 +1,6 @@
+# Keep the training notebook tracked despite root *.ipynb ignore rule
+!*.ipynb
+
 # Large trained weights (>100 MB GitHub limit - distribute via GitHub Releases)
 *.safetensors
 
