@@ -43,11 +43,11 @@ This model takes any English sentence (up to `512` tokens) and classifies it int
 ### 1. Clone the Repository
 ```bash
 git clone https://github.com/muhammad-saaim-dev/AI-ML-Projects.git
-cd "AI-ML-Projects/NLP Project/project1"
+cd "AI-ML-Projects/NLP Project/DistilBERT-Emotion-Classifier"
 ```
 
 ### 2. Get Model Weights (`model.safetensors`)
-Download `model.safetensors` (~267.8 MB) from this repository's **GitHub Releases** and place it inside `NLP Project/project1/`.
+Download `model.safetensors` (~267.8 MB) from this repository's **GitHub Releases** and place it inside `NLP Project/DistilBERT-Emotion-Classifier/`.
 
 ### 3. Install Dependencies & Run the Web UI
 ```bash
@@ -62,7 +62,7 @@ Then open **http://127.0.0.1:8000** in your browser. *(Optional flags: `--host` 
 ## Project Structure
 
 ```text
-project1/
+DistilBERT-Emotion-Classifier/
 ├── app.py                  # Starlette + Uvicorn API and web UI server
 ├── inference.py            # Pure-PyTorch DistilBERT model, WordPiece tokenizer & safetensors loader
 ├── index.html              # Single-page Emotion Classifier UI
