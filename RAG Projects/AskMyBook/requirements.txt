@@ -1,0 +1,31 @@
+# Core LangChain & Community Integrations
+langchain
+langchain-core
+langchain-community
+
+# Multi-Provider LLMs & Embeddings
+langchain-groq
+langchain-google-genai
+langchain-mistralai
+langchain-openai
+langchain-huggingface
+sentence-transformers
+tiktoken
+
+# Document Loaders (PDF, Text, CSV, Web) & Text Splitters
+langchain-text-splitters
+pypdf
+beautifulsoup4
+requests
+pandas
+
+# Vector Databases
+langchain-chroma
+chromadb
+faiss-cpu
+
+# Environment Management
+python-dotenv
+
+# UI (Optional - comment out if not using Streamlit)
+streamlit

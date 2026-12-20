@@ -1,0 +1,11 @@
+# Secrets & local runtime files
+.env
+.venv/
+chroma_db/
+uploads/
+*.sqlite3
+*.db
+
+# Python cache
+__pycache__/
+*.py[cod]
