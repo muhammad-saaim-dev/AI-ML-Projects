@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Agent Research Studio</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Multi-Agent Research Studio</div>
+          <div class="brand-sub">Search &bull; Reader &bull; Writer &bull; Critic</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="timerPill" class="metric-pill hidden">0.0s</span>
+        <span id="statusBadge" class="status-badge">
+          <span class="status-dot"></span>
+          <span id="statusText">Ready</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="console-card">
+      <form id="researchForm" class="search-form">
+        <div class="input-wrap">
+          <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="topicInput" type="text" placeholder="Enter a research topic to test the pipeline..." autocomplete="off" required />
+        </div>
+        <button type="submit" id="runBtn" class="btn-primary">Run Research</button>
+      </form>
+
+      <div class="chips-row">
+        <span class="chips-label">Try:</span>
+        <button type="button" class="chip" data-topic="Latest multi-agent AI frameworks in 2026">Multi-Agent AI 2026</button>
+        <button type="button" class="chip" data-topic="Impact of quantum computing on cybersecurity">Quantum &amp; Security</button>
+        <button type="button" class="chip" data-topic="Recent advancements in solid state batteries">Solid State Batteries</button>
+      </div>
+    </section>
+
+    <section class="pipeline-rail" aria-label="Pipeline stages">
+      <div class="stage idle" id="stage-search">
+        <div class="stage-left">
+          <span class="stage-num">01</span>
+          <div class="stage-info"><h3>Search Agent</h3><span>Tavily web search</span></div>
+        </div>
+        <div class="stage-status" data-status-slot></div>
+      </div>
+
+      <div class="stage idle" id="stage-reader">
+        <div class="stage-left">
+          <span class="stage-num">02</span>
+          <div class="stage-info"><h3>Reader Agent</h3><span>Deep URL scraping</span></div>
+        </div>
+        <div class="stage-status" data-status-slot></div>
+      </div>
+
+      <div class="stage idle" id="stage-writer">
+        <div class="stage-left">
+          <span class="stage-num">03</span>
+          <div class="stage-info"><h3>Writer Chain</h3><span>Report synthesis</span></div>
+        </div>
+        <div class="stage-status" data-status-slot></div>
+      </div>
+
+      <div class="stage idle" id="stage-critic">
+        <div class="stage-left">
+          <span class="stage-num">04</span>
+          <div class="stage-info"><h3>Critic Chain</h3><span>Quality review</span></div>
+        </div>
+        <div class="stage-status" data-status-slot></div>
+      </div>
+    </section>
+
+    <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+    <section class="workspace">
+      <div class="workspace-bar">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-tab="overview">Report &amp; Critic</button>
+          <button type="button" class="tab-btn" data-tab="search">Search Results</button>
+          <button type="button" class="tab-btn" data-tab="scraped">Scraped Content</button>
+        </div>
+        <span id="wordCountPill" class="metric-pill hidden">0 words</span>
+      </div>
+
+      <div id="tab-overview" class="tab-panel active">
+        <div class="bento-grid">
+          <article class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Research Report</h2>
+                <p class="panel-sub" id="reportTopicLabel">Waiting for a research topic</p>
+              </div>
+              <div class="header-actions">
+                <button type="button" id="copyReportBtn" class="btn-ghost" disabled>Copy</button>
+                <button type="button" id="downloadBtn" class="btn-ghost" disabled>Download .md</button>
+              </div>
+            </div>
+            <div id="reportBody" class="panel-body markdown-body">
+              <div class="empty-box">
+                <div class="empty-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                  </svg>
+                </div>
+                <strong>No report generated yet</strong>
+                <span>Type a topic above or click a sample chip, then hit Run Research.</span>
+              </div>
+            </div>
+          </article>
+
+          <aside class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Critic Review</h2>
+                <p class="panel-sub">Evaluation &amp; feedback</p>
+              </div>
+              <div id="scoreWrap" class="score-wrap hidden">
+                <span id="criticScoreBadge" class="score-badge"></span>
+                <div class="score-bar"><div id="scoreFill" class="score-fill"></div></div>
+              </div>
+            </div>
+            <div id="criticBody" class="panel-body markdown-body">
+              <div class="empty-box">
+                <div class="empty-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                </div>
+                <strong>Awaiting evaluation</strong>
+                <span>The critic score, strengths, and improvement tips will appear here.</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div id="tab-search" class="tab-panel">
+        <article class="panel-card">
+          <div class="panel-header">
+            <div><h2>Search Agent Output</h2><p class="panel-sub">Sources and snippets gathered via Tavily</p></div>
+          </div>
+          <div id="searchBody" class="panel-body markdown-body">
+            <div class="empty-box"><strong>No search results yet</strong><span>Run the pipeline to inspect raw search findings.</span></div>
+          </div>
+        </article>
+      </div>
+
+      <div id="tab-scraped" class="tab-panel">
+        <article class="panel-card">
+          <div class="panel-header">
+            <div><h2>Reader Agent Output</h2><p class="panel-sub">Scraped content from the top URL</p></div>
+          </div>
+          <div id="scrapedBody" class="panel-body">
+            <div class="empty-box"><strong>No scraped content yet</strong><span>Run the pipeline to inspect the scraped article text.</span></div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const NODE_ORDER = ["search", "reader", "writer", "critic"];
+    const NODE_LABELS = {
+      search: "Search Agent",
+      reader: "Reader Agent",
+      writer: "Writer Chain",
+      critic: "Critic Chain",
+    };
+
+    const form = document.getElementById("researchForm");
+    const topicInput = document.getElementById("topicInput");
+    const runBtn = document.getElementById("runBtn");
+    const statusBadge = document.getElementById("statusBadge");
+    const statusText = document.getElementById("statusText");
+    const timerPill = document.getElementById("timerPill");
+    const wordCountPill = document.getElementById("wordCountPill");
+    const errorBanner = document.getElementById("errorBanner");
+    const reportTopicLabel = document.getElementById("reportTopicLabel");
+    const reportBody = document.getElementById("reportBody");
+    const criticBody = document.getElementById("criticBody");
+    const scoreWrap = document.getElementById("scoreWrap");
+    const criticScoreBadge = document.getElementById("criticScoreBadge");
+    const scoreFill = document.getElementById("scoreFill");
+    const searchBody = document.getElementById("searchBody");
+    const scrapedBody = document.getElementById("scrapedBody");
+    const copyReportBtn = document.getElementById("copyReportBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    let rawReportText = "";
+    let currentTopic = "";
+    let timerInterval = null;
+    let activeStream = null;
+    let activeNode = null;
+    const nodeTimes = {};
+
+    const CHECK_SVG = `<span class="stage-check" aria-label="Completed"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>`;
+    const ERROR_SVG = `<span class="stage-err-badge" aria-label="Error"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>Error</span>`;
+
+    const escapeHtml = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    const formatInline = (t) => t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+
+    function renderMarkdown(rawText) {
+      if (!rawText) return "";
+      const html = [];
+      let inList = false;
+      for (const line of escapeHtml(rawText).split(/\r?\n/)) {
+        const s = line.trim();
+        if (!s) { if (inList) { html.push("</ul>"); inList = false; } continue; }
+        if (/^###\s+/.test(s)) { if (inList) { html.push("</ul>"); inList = false; } html.push(`<h4>${formatInline(s.replace(/^###\s+/, ""))}</h4>`); }
+        else if (/^##\s+/.test(s)) { if (inList) { html.push("</ul>"); inList = false; } html.push(`<h3>${formatInline(s.replace(/^##\s+/, ""))}</h3>`); }
+        else if (/^#\s+/.test(s)) { if (inList) { html.push("</ul>"); inList = false; } html.push(`<h2>${formatInline(s.replace(/^#\s+/, ""))}</h2>`); }
+        else if (/^[-*]\s+/.test(s)) { if (!inList) { html.push("<ul>"); inList = true; } html.push(`<li>${formatInline(s.replace(/^[-*]\s+/, ""))}</li>`); }
+        else { if (inList) { html.push("</ul>"); inList = false; } html.push(`<p>${formatInline(s)}</p>`); }
+      }
+      if (inList) html.push("</ul>");
+      return html.join("\n");
+    }
+
+    const skeletonHtml = () => `<div class="skeleton"><div class="skel-line w-40"></div><div class="skel-line w-90"></div><div class="skel-line w-75"></div><div class="skel-line w-90"></div><div class="skel-line w-60"></div></div>`;
+
+    function setCardState(node, state, duration = null) {
+      const card = document.getElementById(`stage-${node}`);
+      if (!card) return;
+      card.classList.remove("idle", "running", "completed", "error");
+      card.classList.add(state);
+
+      const slot = card.querySelector("[data-status-slot]");
+      if (state === "idle") {
+        slot.innerHTML = `<span class="stage-idle-pill">Idle</span>`;
+      } else if (state === "running") {
+        slot.innerHTML = `<span class="stage-spinner" aria-label="Running"></span>`;
+      } else if (state === "completed") {
+        const secs = typeof duration === "number" ? duration.toFixed(1) : "0.0";
+        slot.innerHTML = `${CHECK_SVG}<span class="stage-duration">${secs}s</span>`;
+      } else if (state === "error") {
+        slot.innerHTML = ERROR_SVG;
+      }
+    }
+
+    function resetAllCards() {
+      activeNode = null;
+      NODE_ORDER.forEach((node) => {
+        delete nodeTimes[node];
+        setCardState(node, "idle");
+      });
+    }
+
+    function closeActiveStream() {
+      if (activeStream) {
+        activeStream.close();
+        activeStream = null;
+      }
+    }
+
+    function setHeaderStatus(mode, text) {
+      statusBadge.classList.remove("running", "error");
+      if (mode) statusBadge.classList.add(mode);
+      statusText.textContent = text;
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function setRunningUI(isRunning) {
+      runBtn.disabled = isRunning;
+      topicInput.disabled = isRunning;
+      runBtn.textContent = isRunning ? "Running..." : "Run Research";
+      if (isRunning) {
+        const startedAt = Date.now();
+        timerPill.classList.remove("hidden");
+        timerPill.textContent = "0.0s";
+        stopTimer();
+        timerInterval = setInterval(() => {
+          timerPill.textContent = `${((Date.now() - startedAt) / 1000).toFixed(1)}s`;
+        }, 100);
+        reportBody.innerHTML = skeletonHtml();
+        criticBody.innerHTML = skeletonHtml();
+        searchBody.innerHTML = skeletonHtml();
+        scrapedBody.innerHTML = skeletonHtml();
+      } else {
+        stopTimer();
+      }
+    }
+
+    function applyNodeEvent(evt) {
+      const { node, status, duration } = evt;
+      if (!node || !NODE_LABELS[node]) return;
+
+      if (status === "running") {
+        activeNode = node;
+        nodeTimes[node] = Date.now();
+        setCardState(node, "running");
+        setHeaderStatus("running", `Running: ${NODE_LABELS[node]}...`);
+      } else if (status === "completed") {
+        const elapsedSec = typeof duration === "number"
+          ? duration
+          : (nodeTimes[node] ? (Date.now() - nodeTimes[node]) / 1000 : 0);
+        setCardState(node, "completed", elapsedSec);
+      } else if (status === "error") {
+        setCardState(node, "error");
+      }
+    }
+
+    function renderState(topic, state, elapsed) {
+      currentTopic = topic;
+      reportTopicLabel.textContent = `Topic: ${topic}`;
+      rawReportText = state.report || "";
+      reportBody.innerHTML = renderMarkdown(rawReportText);
+      copyReportBtn.disabled = !rawReportText;
+      downloadBtn.disabled = !rawReportText;
+
+      const words = rawReportText.trim() ? rawReportText.trim().split(/\s+/).length : 0;
+      wordCountPill.textContent = `${words} words`;
+      wordCountPill.classList.remove("hidden");
+
+      if (typeof elapsed === "number") {
+        timerPill.textContent = `${elapsed.toFixed(1)}s`;
+        timerPill.classList.remove("hidden");
+      }
+
+      const feedback = state.feedback || "";
+      criticBody.innerHTML = renderMarkdown(feedback);
+      const match = feedback.match(/Score:\s*([0-9.]+)\s*\/\s*10/i);
+      if (match) {
+        criticScoreBadge.textContent = `${match[1]}/10`;
+        scoreFill.style.width = `${Math.min(100, Math.max(0, parseFloat(match[1]) * 10))}%`;
+        scoreWrap.classList.remove("hidden");
+      } else {
+        scoreWrap.classList.add("hidden");
+      }
+
+      searchBody.innerHTML = renderMarkdown(state.search_results || "");
+      scrapedBody.innerHTML = `<pre class="raw-pre">${escapeHtml(state.scraped_content || "")}</pre>`;
+    }
+
+    function startResearch(topic) {
+      closeActiveStream();
+      resetAllCards();
+      errorBanner.classList.add("hidden");
+      scoreWrap.classList.add("hidden");
+      wordCountPill.classList.add("hidden");
+      copyReportBtn.disabled = true;
+      downloadBtn.disabled = true;
+      reportTopicLabel.textContent = `Topic: ${topic}`;
+      setRunningUI(true);
+      setHeaderStatus("running", "Running: Search Agent...");
+
+      const source = new EventSource(`/api/stream?topic=${encodeURIComponent(topic)}`);
+      activeStream = source;
+
+      source.addEventListener("node", (e) => {
+        applyNodeEvent(JSON.parse(e.data));
+      });
+
+      source.addEventListener("complete", (e) => {
+        const data = JSON.parse(e.data);
+        NODE_ORDER.forEach((node) => {
+          const card = document.getElementById(`stage-${node}`);
+          if (card && !card.classList.contains("completed")) {
+            setCardState(node, "completed", 0);
+          }
+        });
+        renderState(topic, data.state || {}, data.elapsed);
+        setHeaderStatus("", "Completed");
+        closeActiveStream();
+        setRunningUI(false);
+      });
+
+      source.addEventListener("pipeline_error", (e) => {
+        const data = JSON.parse(e.data);
+        const failNode = data.node || activeNode || "search";
+        setCardState(failNode, "error");
+        errorBanner.textContent = `Error: ${data.error || "Pipeline execution failed."}`;
+        errorBanner.classList.remove("hidden");
+        setHeaderStatus("error", `Error in ${NODE_LABELS[failNode] || "Pipeline"}`);
+        closeActiveStream();
+        setRunningUI(false);
+      });
+
+      source.onerror = () => {
+        if (!activeStream) return;
+        const failNode = activeNode || "search";
+        setCardState(failNode, "error");
+        errorBanner.textContent = "Error: Lost connection to the research server.";
+        errorBanner.classList.remove("hidden");
+        setHeaderStatus("error", "Connection Error");
+        closeActiveStream();
+        setRunningUI(false);
+      };
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const topic = topicInput.value.trim();
+      if (!topic) return;
+      startResearch(topic);
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => chip.addEventListener("click", () => {
+      closeActiveStream();
+      setRunningUI(false);
+      resetAllCards();
+      errorBanner.classList.add("hidden");
+      timerPill.classList.add("hidden");
+      setHeaderStatus("", "Ready");
+      topicInput.value = chip.dataset.topic || "";
+      topicInput.focus();
+    }));
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+    }));
+
+    copyReportBtn.addEventListener("click", async () => {
+      if (!rawReportText) return;
+      await navigator.clipboard.writeText(rawReportText);
+      copyReportBtn.textContent = "Copied!";
+      setTimeout(() => { copyReportBtn.textContent = "Copy"; }, 1800);
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      if (!rawReportText) return;
+      const slug = (currentTopic || "research-report").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const blob = new Blob([rawReportText], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${slug || "research-report"}.md`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Initialize all cards in the explicit idle state on first load
+    resetAllCards();
+  </script>
+</body>
+</html>
