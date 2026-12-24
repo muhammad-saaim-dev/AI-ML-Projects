@@ -1,0 +1,18 @@
+# Secrets & local virtual environment
+.env
+.venv/
+env/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local runtime artifacts
+downloads/
+vector_db/
+cookies.txt
+*.mp3
+*.mp4
+*.wav
+*.m4a
