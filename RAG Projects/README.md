@@ -12,7 +12,7 @@ An end-to-end RAG application that turns any uploaded `.pdf` or `.txt` book into
 An end-to-end multi-agent research assistant powered by LangChain, Tavily web search, BeautifulSoup scraping, and Google Gemini (`gemini-3.5-flash-lite`) with a 4-stage pipeline (`Search -> Reader -> Writer -> Critic`) and a real-time SSE web dashboard.
 - Dedicated [Project Description & Setup](MultiAgentResearchStudio/README.md).
 
-### [VideoMindAI — Multimodal Video & Meeting Intelligence Studio (`VideoMindAI/`)](VideoMindAI/)
+### [AI Video Assistant With RAG — Multimodal Video & Meeting Intelligence Studio (`AI Video Assistant With RAG/`)](AI%20Video%20Assistant%20With%20RAG/)
 An end-to-end multimodal video & meeting RAG assistant built with OpenAI Whisper, Google Gemini, LangChain, ChromaDB, and Streamlit — supporting YouTube URLs, local audio/video uploads, Roman Urdu & English transcription, structured action/decision extraction, and grounded RAG chat.
-- Dedicated [Project Description & Setup](VideoMindAI/README.md).
+- Dedicated [Project Description & Setup](AI%20Video%20Assistant%20With%20RAG/README.md).
 

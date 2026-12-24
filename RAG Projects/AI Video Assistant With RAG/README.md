@@ -1,4 +1,4 @@
-# VideoMindAI — Multimodal Video & Meeting Intelligence Studio
+# AI Video Assistant With RAG — Multimodal Video & Meeting Intelligence Studio
 
 An end-to-end multimodal AI video & meeting assistant built with **OpenAI Whisper**, **Google Gemini**, **LangChain**, **ChromaDB**, and **Streamlit**. Paste any YouTube URL or upload a local audio/video file to transcribe, summarize, extract structured insights, and chat with the video via semantic RAG.
 
@@ -14,7 +14,7 @@ An end-to-end multimodal AI video & meeting assistant built with **OpenAI Whispe
 
 ## Project Structure
 ```text
-VideoMindAI/
+AI Video Assistant With RAG/
 ├── app.py                  # Streamlit Executive Studio UI
 ├── main.py                 # CLI pipeline & interactive RAG chat
 ├── requirements.txt
