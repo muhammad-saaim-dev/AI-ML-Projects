@@ -1,0 +1,2893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>University Policy & Fee AI Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-canvas: #eef3fc;
+      --bg-canvas-2: #f6f9ff;
+      --surface: #ffffff;
+      --surface-soft: #f8faff;
+      --surface-muted: #f1f5fd;
+      --border-light: #e2e8f4;
+      --border-blue: #dbe6fd;
+
+      --text-navy: #0f172a;
+      --text-slate: #475569;
+      --text-muted: #64748b;
+      --text-subtle: #94a3b8;
+
+      --blue-600: #2563eb;
+      --blue-700: #1d4ed8;
+      --blue-50: #eff6ff;
+      --blue-100: #dbeafe;
+      --indigo-50: #eef2ff;
+      --purple-600: #7c3aed;
+      --purple-50: #f5f3ff;
+      --emerald-600: #059669;
+      --emerald-50: #ecfdf5;
+      --orange-600: #ea580c;
+      --orange-50: #fff7ed;
+
+      --shadow-card: 0 10px 30px -12px rgba(37, 99, 235, 0.1), 0 2px 8px -2px rgba(15, 23, 42, 0.04);
+      --shadow-float: 0 14px 36px -12px rgba(37, 99, 235, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
+      --shadow-blue: 0 8px 20px -6px rgba(37, 99, 235, 0.45);
+
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      font-family: var(--font-sans);
+      color: var(--text-navy);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(191, 219, 254, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 88% 85%, rgba(221, 214, 254, 0.45) 0%, transparent 44%),
+        linear-gradient(135deg, #ecf2fd 0%, #f5f8ff 50%, #eef3fc 100%);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.38);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.55); }
+
+    /* Outer Dashboard Shell */
+    .dashboard-shell {
+      display: grid;
+      grid-template-columns: 266px minmax(0, 1fr) 284px;
+      grid-template-rows: minmax(0, 1fr);
+      gap: 16px;
+      height: 100dvh;
+      width: 100%;
+      padding: 14px 16px;
+      max-width: 1680px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    /* ===================== LEFT SIDEBAR ===================== */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
+      padding: 18px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+      max-height: 100%;
+      overflow-y: auto;
+      transition: transform 0.35s var(--ease-spring);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 2px 6px;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.55);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-navy);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* Navigation Tabs */
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      border-radius: 13px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: inherit;
+      font-size: 0.87rem;
+      font-weight: 600;
+      color: var(--text-slate);
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.18s var(--ease-spring);
+    }
+
+    .nav-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .nav-icon-wrap {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      color: var(--text-slate);
+      background: transparent;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-soft);
+      color: var(--text-navy);
+      transform: translateX(2px);
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(90deg, #e8f1ff, #f1f6ff);
+      color: var(--blue-700);
+    }
+
+    .nav-btn.active .nav-icon-wrap {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.55);
+    }
+
+    .nav-count {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--blue-100);
+      color: var(--blue-700);
+      display: none;
+    }
+
+    .nav-count.visible {
+      display: inline-block;
+    }
+
+    /* Student Programme Card */
+    .program-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 13px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .program-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-navy);
+    }
+
+    .program-head svg {
+      color: var(--blue-600);
+    }
+
+    .prog-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .prog-pill {
+      flex: 1;
+      border: 1px solid var(--border-light);
+      background: #ffffff;
+      color: var(--text-slate);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 7px 6px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.22s var(--ease-bounce);
+    }
+
+    .prog-pill:hover {
+      border-color: #bfdbfe;
+      color: var(--blue-700);
+    }
+
+    .prog-pill.active {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: var(--shadow-blue);
+      transform: translateY(-1px);
+    }
+
+    .prog-desc {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* Live LangGraph Pipeline Status Card (Replaces Go Pro) */
+    .pipeline-card {
+      margin-top: auto;
+      background: linear-gradient(145deg, #f5f3ff 0%, #eef4ff 60%, #e8f0fe 100%);
+      border: 1px solid #dde6fc;
+      border-radius: 18px;
+      padding: 13px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pipeline-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pipeline-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-navy);
+    }
+
+    .pipeline-badge {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #dbe4f8;
+      color: var(--text-muted);
+      transition: all 0.25s ease;
+    }
+
+    .pipeline-badge.running {
+      background: #dbeafe;
+      border-color: #93c5fd;
+      color: var(--blue-700);
+    }
+
+    .pipeline-badge.academic {
+      background: #dbeafe;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+
+    .pipeline-badge.fee {
+      background: #d1fae5;
+      border-color: #6ee7b7;
+      color: #047857;
+    }
+
+    .pipeline-badge.general {
+      background: #ede9fe;
+      border-color: #c4b5fd;
+      color: #6d28d9;
+    }
+
+    .pipe-nodes {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .pipe-node {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 9px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      transition: all 0.3s var(--ease-spring);
+    }
+
+    .pipe-node.branch {
+      margin-left: 12px;
+      position: relative;
+    }
+
+    .pipe-node.branch::before {
+      content: "";
+      position: absolute;
+      left: -8px;
+      top: 50%;
+      width: 6px;
+      height: 1.5px;
+      background: #cbd5e1;
+    }
+
+    .pipe-node-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .pipe-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      transition: all 0.25s ease;
+    }
+
+    .pipe-node.is-running {
+      background: #ffffff;
+      border-color: #60a5fa;
+      color: var(--blue-700);
+      font-weight: 600;
+      transform: translateX(3px);
+      box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.25);
+    }
+    .pipe-node.is-running .pipe-dot {
+      background: var(--blue-600);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+      animation: dotPulse 0.85s infinite alternate;
+    }
+
+    .pipe-node.is-academic {
+      background: #eff6ff;
+      border-color: #60a5fa;
+      color: #1d4ed8;
+      font-weight: 600;
+      transform: translateX(3px);
+    }
+    .pipe-node.is-academic .pipe-dot { background: #2563eb; }
+
+    .pipe-node.is-fee {
+      background: #ecfdf5;
+      border-color: #34d399;
+      color: #047857;
+      font-weight: 600;
+      transform: translateX(3px);
+    }
+    .pipe-node.is-fee .pipe-dot { background: #10b981; }
+
+    .pipe-node.is-general {
+      background: #f5f3ff;
+      border-color: #a78bfa;
+      color: #6d28d9;
+      font-weight: 600;
+      transform: translateX(3px);
+    }
+    .pipe-node.is-general .pipe-dot { background: #7c3aed; }
+
+    .pipe-node.is-done {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: var(--text-navy);
+      font-weight: 600;
+    }
+    .pipe-node.is-done .pipe-dot { background: #10b981; }
+
+    @keyframes dotPulse {
+      from { transform: scale(0.9); }
+      to { transform: scale(1.3); }
+    }
+
+    /* Sidebar Footer Student Profile */
+    .profile-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 6px 2px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .profile-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .student-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #dbeafe, #e0e7ff);
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.15);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .profile-copy strong {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-navy);
+    }
+
+    .profile-copy span {
+      display: block;
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    .reset-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid var(--border-light);
+      background: var(--surface-soft);
+      color: var(--text-slate);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.2s ease;
+    }
+
+    .reset-icon-btn:hover {
+      background: var(--blue-50);
+      color: var(--blue-600);
+      border-color: #bfdbfe;
+    }
+
+    /* ===================== CENTER WORKSPACE ===================== */
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      max-height: 100%;
+      overflow: hidden;
+      gap: 12px;
+      height: 100%;
+    }
+
+    /* Top Search & Status Header */
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      color: var(--text-navy);
+      cursor: pointer;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .top-search-form {
+      flex: 1;
+      max-width: 680px;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 999px;
+      box-shadow: var(--shadow-card);
+      padding: 6px 14px 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .top-search-form:focus-within {
+      border-color: #93c5fd;
+      box-shadow: 0 10px 28px -10px rgba(37, 99, 235, 0.24);
+    }
+
+    .top-search-form svg {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .top-search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.88rem;
+      color: var(--text-navy);
+      padding: 5px 0;
+    }
+
+    .top-search-input::placeholder {
+      color: var(--text-subtle);
+    }
+
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-muted);
+      border: 1px solid var(--border-light);
+      padding: 3px 8px;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .bell-btn {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      color: var(--text-slate);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.2s var(--ease-bounce), color 0.2s ease;
+    }
+
+    .bell-btn:hover {
+      transform: translateY(-1px);
+      color: var(--blue-600);
+    }
+
+    .bell-dot {
+      position: absolute;
+      top: 9px;
+      right: 10px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 1.5px solid #ffffff;
+    }
+
+    .api-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow-card);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-navy);
+      white-space: nowrap;
+    }
+
+    .api-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    .api-pill.offline .api-dot {
+      background: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+    }
+
+    .api-wave {
+      color: #10b981;
+    }
+
+    /* Main Scroll Stage */
+    .workspace-scroll {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 2px 6px 12px 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+      overscroll-behavior: contain;
+    }
+
+    /* Compact Responsive Telemetry Strip (shown below 1180px when right panel hides) */
+    .mobile-metrics-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 14px;
+      padding: 7px 12px;
+      box-shadow: var(--shadow-card);
+      font-size: 0.74rem;
+      flex-shrink: 0;
+    }
+
+    .mm-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-slate);
+      font-weight: 600;
+    }
+
+    .mm-val {
+      font-family: var(--font-mono);
+      color: var(--blue-700);
+      font-weight: 700;
+    }
+
+    /* Hero Banner */
+    .hero-banner {
+      position: relative;
+      border-radius: 24px;
+      padding: 28px 32px;
+      background:
+        radial-gradient(circle at 85% 25%, rgba(147, 197, 253, 0.45), transparent 52%),
+        linear-gradient(125deg, #f5f9ff 0%, #e6f0ff 55%, #dbeafe 100%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      overflow: hidden;
+      transition: all 0.4s var(--ease-spring);
+      animation: fadeUp 0.55s var(--ease-spring) both;
+    }
+
+    .hero-banner.hidden {
+      display: none;
+    }
+
+    .hero-copy {
+      position: relative;
+      z-index: 2;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(219, 234, 254, 0.95);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--blue-700);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+    }
+
+    .hero-heading {
+      font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: var(--text-navy);
+    }
+
+    .hero-heading .accent {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+      font-size: 0.93rem;
+      color: var(--text-slate);
+      line-height: 1.5;
+    }
+
+    .start-chat-btn {
+      margin-top: 4px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 11px 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: var(--shadow-blue);
+      transition: transform 0.22s var(--ease-bounce), box-shadow 0.22s ease;
+    }
+
+    .start-chat-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px -6px rgba(37, 99, 235, 0.55);
+    }
+
+    .start-chat-btn:active {
+      transform: scale(0.97);
+    }
+
+    .hero-illustration {
+      position: relative;
+      z-index: 2;
+      width: 230px;
+      height: 185px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      animation: floatGentle 4.5s ease-in-out infinite;
+    }
+
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* Popular Queries Section */
+    .popular-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeUp 0.6s var(--ease-spring) 0.06s both;
+    }
+
+    .popular-section.hidden {
+      display: none;
+    }
+
+    .section-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .section-row-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-navy);
+    }
+
+    .view-all-btn {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--blue-600);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .view-all-btn:hover {
+      text-decoration: underline;
+    }
+
+    .popular-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .query-card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 18px;
+      box-shadow: var(--shadow-card);
+      padding: 16px 15px 15px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      transition: transform 0.25s var(--ease-spring), box-shadow 0.25s ease, border-color 0.2s ease;
+    }
+
+    .query-card:hover {
+      transform: translateY(-4px);
+      border-color: #bfdbfe;
+      box-shadow: 0 16px 32px -12px rgba(37, 99, 235, 0.2);
+    }
+
+    .query-card:active {
+      transform: translateY(-1px) scale(0.99);
+    }
+
+    .qcard-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+    }
+
+    .qcard-icon.blue { background: var(--blue-50); color: var(--blue-600); }
+    .qcard-icon.purple { background: var(--purple-50); color: var(--purple-600); }
+    .qcard-icon.green { background: var(--emerald-50); color: var(--emerald-600); }
+    .qcard-icon.orange { background: var(--orange-50); color: var(--orange-600); }
+
+    .qcard-body h4 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-navy);
+      margin-bottom: 3px;
+    }
+
+    .qcard-body p {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+      padding-right: 18px;
+    }
+
+    .qcard-arrow {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      font-size: 0.92rem;
+      transition: transform 0.22s var(--ease-spring);
+    }
+
+    .qcard-arrow.blue { color: var(--blue-600); }
+    .qcard-arrow.purple { color: var(--purple-600); }
+    .qcard-arrow.green { color: var(--emerald-600); }
+    .qcard-arrow.orange { color: var(--orange-600); }
+
+    .query-card:hover .qcard-arrow {
+      transform: translateX(4px);
+    }
+
+    /* Knowledge Base View */
+    .kb-panel {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeUp 0.4s var(--ease-spring) both;
+    }
+
+    .kb-panel.active {
+      display: flex;
+    }
+
+    .kb-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kb-card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 20px;
+      box-shadow: var(--shadow-card);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .kb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kb-file {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .kb-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--emerald-50);
+      color: var(--emerald-600);
+      border: 1px solid #a7f3d0;
+    }
+
+    .kb-topics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .kb-topic-tag {
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      color: var(--text-slate);
+    }
+
+    .kb-ask-btn {
+      margin-top: auto;
+      align-self: flex-start;
+      border: 1px solid #bfdbfe;
+      background: var(--blue-50);
+      color: var(--blue-700);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .kb-ask-btn:hover {
+      background: var(--blue-600);
+      color: #ffffff;
+    }
+
+    /* Active Chat Stream */
+    .chat-stream {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 6px;
+    }
+
+    .chat-stream.active {
+      display: flex;
+    }
+
+    .chat-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: rgba(241, 246, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(219, 234, 254, 0.75);
+    }
+
+    .chat-toolbar-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-slate);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .back-home-btn {
+      border: 1px solid var(--border-light);
+      background: var(--surface);
+      color: var(--text-slate);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .back-home-btn:hover {
+      background: var(--blue-50);
+      color: var(--blue-700);
+      border-color: #bfdbfe;
+    }
+
+    .msg-row {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+    }
+
+    .msg-row.user {
+      justify-content: flex-end;
+      animation: msgInRight 0.36s var(--ease-spring) both;
+    }
+
+    .msg-row.assistant {
+      justify-content: flex-start;
+      animation: msgInLeft 0.4s var(--ease-spring) both;
+    }
+
+    @keyframes msgInRight {
+      from { opacity: 0; transform: translateY(10px) translateX(10px); }
+      to { opacity: 1; transform: translateY(0) translateX(0); }
+    }
+
+    @keyframes msgInLeft {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bot-avatar {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      box-shadow:
+        0 8px 18px -6px rgba(37, 99, 235, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+    }
+
+    .bot-avatar svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .bot-avatar.thinking {
+      animation: botFloat 1.8s ease-in-out infinite;
+    }
+
+    .bot-avatar.thinking::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 16px;
+      border: 2px solid rgba(37, 99, 235, 0.45);
+      animation: botHalo 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    .bot-avatar.thinking .bot-eye {
+      animation: botBlink 2.4s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    @keyframes botFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+
+    @keyframes botHalo {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      100% { transform: scale(1.28); opacity: 0; }
+    }
+
+    @keyframes botBlink {
+      0%, 44%, 52%, 100% { opacity: 1; transform: scaleY(1); }
+      48% { opacity: 0.25; transform: scaleY(0.2); }
+    }
+
+    .msg-bubble {
+      position: relative;
+      min-width: 0;
+      max-width: 82%;
+      border-radius: 18px;
+      font-size: 0.91rem;
+      line-height: 1.58;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .msg-row.user .msg-bubble {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      padding: 11px 16px;
+      border-bottom-right-radius: 5px;
+      box-shadow: var(--shadow-blue);
+    }
+
+    .msg-row.assistant .msg-bubble {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-card);
+      padding: 15px 18px;
+      border-top-left-radius: 5px;
+      color: var(--text-navy);
+    }
+
+    .msg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .msg-badges {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .route-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 700;
+    }
+
+    .route-pill.retrieval {
+      background: var(--emerald-50);
+      color: var(--emerald-600);
+      border: 1px solid #a7f3d0;
+    }
+
+    .route-pill.direct {
+      background: var(--purple-50);
+      color: var(--purple-600);
+      border: 1px solid #ddd6fe;
+    }
+
+    .route-sub {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--text-muted);
+    }
+
+    .copy-btn {
+      border: 1px solid var(--border-light);
+      background: var(--surface-soft);
+      color: var(--text-slate);
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background: var(--blue-50);
+      color: var(--blue-700);
+      border-color: #bfdbfe;
+    }
+
+    .msg-content p { margin-bottom: 8px; }
+    .msg-content p:last-child { margin-bottom: 0; }
+    .msg-content ul { padding-left: 19px; margin: 6px 0; }
+    .msg-content li { margin-bottom: 4px; }
+    .msg-content code {
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      background: var(--surface-muted);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: var(--blue-700);
+    }
+
+    .stream-caret {
+      display: inline-block;
+      width: 6px;
+      height: 14px;
+      background: var(--blue-600);
+      border-radius: 2px;
+      margin-left: 3px;
+      vertical-align: text-bottom;
+      animation: blink 0.7s steps(2, start) infinite;
+    }
+    @keyframes blink { to { opacity: 0; } }
+
+    .context-drawer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .context-drawer summary {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--blue-600);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .context-drawer pre {
+      margin-top: 8px;
+      padding: 11px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      line-height: 1.5;
+      color: var(--text-slate);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    /* Pure Clean Chat Loader */
+    .msg-row.assistant .msg-bubble.loader-bubble {
+      padding: 13px 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 88px;
+      border-radius: 18px;
+      border-top-left-radius: 5px;
+    }
+
+    .ai-wave-loader {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 18px;
+    }
+
+    .ai-wave-loader span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #6366f1);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+      animation: aiWaveBounce 1.15s ease-in-out infinite;
+    }
+
+    .ai-wave-loader span:nth-child(1) { animation-delay: 0s; }
+    .ai-wave-loader span:nth-child(2) { animation-delay: 0.16s; }
+    .ai-wave-loader span:nth-child(3) { animation-delay: 0.32s; }
+    .ai-wave-loader span:nth-child(4) { animation-delay: 0.48s; }
+
+    @keyframes aiWaveBounce {
+      0%, 65%, 100% {
+        transform: translateY(0) scale(0.78);
+        opacity: 0.45;
+      }
+      32% {
+        transform: translateY(-6px) scale(1.12);
+        opacity: 1;
+      }
+    }
+
+    /* Bottom Floating White Input Bar */
+    .composer-wrap {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .composer-card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      box-shadow: var(--shadow-float);
+      padding: 12px 14px 11px 18px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .composer-card:focus-within {
+      border-color: #93c5fd;
+      box-shadow: 0 16px 40px -12px rgba(37, 99, 235, 0.24);
+    }
+
+    .composer-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sparkle-icon {
+      color: var(--blue-600);
+      flex-shrink: 0;
+      font-size: 16px;
+    }
+
+    textarea {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: var(--text-navy);
+      resize: none;
+      max-height: 110px;
+      line-height: 1.45;
+      padding: 2px 0;
+    }
+
+    textarea::placeholder {
+      color: var(--text-subtle);
+    }
+
+    .quick-chips-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .action-chip {
+      border: 1px solid var(--border-light);
+      background: var(--surface-soft);
+      color: var(--text-slate);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .action-chip:hover {
+      background: var(--blue-50);
+      border-color: #bfdbfe;
+      color: var(--blue-700);
+      transform: translateY(-1px);
+    }
+
+    .action-chip svg {
+      color: var(--blue-600);
+    }
+
+    .send-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-blue);
+      transition: transform 0.2s var(--ease-bounce), filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.04);
+      filter: brightness(1.06);
+    }
+
+    .send-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .footer-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ===================== RIGHT PANEL ===================== */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+      max-height: 100%;
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-navy);
+    }
+
+    .panel-title svg {
+      color: var(--blue-600);
+    }
+
+    .stats-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stat-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .stat-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .stat-icon.blue { background: var(--blue-50); color: var(--blue-600); }
+    .stat-icon.green { background: var(--emerald-50); color: var(--emerald-600); }
+    .stat-icon.indigo { background: var(--indigo-50); color: #4f46e5; }
+
+    .stat-value {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-navy);
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .stat-pill {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .stat-pill.green { background: var(--emerald-50); color: var(--emerald-600); }
+    .stat-pill.blue { background: var(--blue-50); color: var(--blue-700); }
+    .stat-pill.purple { background: var(--purple-50); color: var(--purple-600); }
+    .stat-pill.muted { background: var(--surface-muted); color: var(--text-muted); }
+
+    /* Recent Activity */
+    .activity-card {
+      flex: 1;
+      min-height: 220px;
+    }
+
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .activity-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 5px 6px;
+      margin: -5px -6px;
+      border-radius: 10px;
+      transition: background 0.15s ease;
+      animation: fadeUp 0.35s var(--ease-spring) both;
+    }
+
+    .activity-item:hover {
+      background: var(--surface-soft);
+    }
+
+    .activity-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .activity-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    .activity-dot.blue { background: var(--blue-600); }
+    .activity-dot.green { background: var(--emerald-600); }
+    .activity-dot.purple { background: var(--purple-600); }
+    .activity-dot.slate { background: #94a3b8; }
+
+    .activity-text {
+      color: var(--text-navy);
+      font-weight: 500;
+      line-height: 1.35;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .activity-time {
+      font-size: 0.71rem;
+      color: var(--text-subtle);
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .activity-empty {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      background: var(--surface-soft);
+      border: 1px dashed var(--border-light);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    /* Mobile Drawer Backdrop */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      backdrop-filter: blur(3px);
+      z-index: 40;
+    }
+
+    @media (max-width: 1180px) {
+      .dashboard-shell {
+        grid-template-columns: 254px minmax(0, 1fr);
+      }
+      .right-col {
+        display: none;
+      }
+      .mobile-metrics-bar {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .dashboard-shell {
+        grid-template-columns: 1fr;
+        padding: 10px 12px;
+        gap: 10px;
+      }
+      .sidebar {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        bottom: 10px;
+        width: 278px;
+        max-width: calc(100vw - 24px);
+        z-index: 50;
+        transform: translateX(-115%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .sidebar-backdrop.open {
+        display: block;
+      }
+      .mobile-menu-btn {
+        display: grid;
+      }
+      .popular-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kb-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero-banner {
+        padding: 22px 22px;
+      }
+      .hero-illustration {
+        display: none;
+      }
+      .msg-bubble {
+        max-width: 88%;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .dashboard-shell {
+        padding: 8px 10px;
+      }
+      .top-header {
+        gap: 8px;
+      }
+      .top-search-form {
+        padding: 5px 10px 5px 12px;
+      }
+      .bell-btn {
+        display: none;
+      }
+      .api-pill {
+        padding: 7px 10px;
+        font-size: 0.74rem;
+      }
+      .api-wave {
+        display: none;
+      }
+      .popular-grid {
+        grid-template-columns: 1fr;
+      }
+      .kbd-hint {
+        display: none;
+      }
+      .msg-bubble {
+        max-width: 92%;
+      }
+      .composer-card {
+        padding: 10px 10px 10px 14px;
+        border-radius: 16px;
+      }
+      .quick-chips-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      .quick-chips-row::-webkit-scrollbar {
+        display: none;
+      }
+      .action-chip {
+        flex-shrink: 0;
+      }
+      .footer-strip {
+        font-size: 0.66rem;
+      }
+    }
+
+    @media (max-height: 740px) {
+      .hero-banner {
+        padding: 18px 24px;
+      }
+      .hero-illustration {
+        width: 175px;
+        height: 145px;
+      }
+      .query-card {
+        padding: 12px 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="dashboard-shell">
+    <!-- ==================== LEFT SIDEBAR ==================== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Campus Policy AI</h1>
+          <span>Your University Assistant</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main Navigation">
+        <button class="nav-btn active" type="button" data-view="home" id="navHome">
+          <span class="nav-btn-left">
+            <span class="nav-icon-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/>
+              </svg>
+            </span>
+            <span>Home</span>
+          </span>
+        </button>
+
+        <button class="nav-btn" type="button" data-view="chat" id="navChat">
+          <span class="nav-btn-left">
+            <span class="nav-icon-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </span>
+            <span>Active Chat</span>
+          </span>
+          <span class="nav-count" id="chatCountBadge">0</span>
+        </button>
+
+        <button class="nav-btn" type="button" data-view="kb" id="navKb">
+          <span class="nav-btn-left">
+            <span class="nav-icon-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+              </svg>
+            </span>
+            <span>Knowledge Base</span>
+          </span>
+        </button>
+      </nav>
+
+      <!-- Student Program Selector -->
+      <div class="program-card">
+        <div class="program-head">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zm0 14.73L5 14v3.5C5 19.43 8.13 21 12 21s7-1.57 7-3.5V14l-7 3.73z"/>
+          </svg>
+          <span>Student Program</span>
+        </div>
+        <div class="prog-pills" role="radiogroup" aria-label="Student Programme">
+          <button class="prog-pill active" type="button" data-prog="BCA" data-desc="Bachelor of Computer Applications">BCA</button>
+          <button class="prog-pill" type="button" data-prog="BBA" data-desc="Bachelor of Business Administration">BBA</button>
+          <button class="prog-pill" type="button" data-prog="B.Com (H)" data-desc="Bachelor of Commerce (Honours)">B.Com (H)</button>
+        </div>
+        <div class="prog-desc" id="progDesc">Bachelor of Computer Applications</div>
+      </div>
+
+      <!-- Live LangGraph Pipeline Execution Status Card -->
+      <div class="pipeline-card">
+        <div class="pipeline-head">
+          <span class="pipeline-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="6" r="3"></circle>
+              <circle cx="18" cy="6" r="3"></circle>
+              <circle cx="12" cy="18" r="3"></circle>
+              <path d="M8.5 7.5L12 15M15.5 7.5L12 15"></path>
+            </svg>
+            LangGraph Pipeline
+          </span>
+          <span class="pipeline-badge" id="pipeStatusTag">IDLE</span>
+        </div>
+
+        <div class="pipe-nodes">
+          <div class="pipe-node" id="nodeClassifier">
+            <span class="pipe-node-left"><span class="pipe-dot"></span>classifier</span>
+            <span>intent</span>
+          </div>
+          <div class="pipe-node branch" id="nodeAcademic">
+            <span class="pipe-node-left"><span class="pipe-dot"></span>academic_rag</span>
+            <span>FAISS</span>
+          </div>
+          <div class="pipe-node branch" id="nodeFee">
+            <span class="pipe-node-left"><span class="pipe-dot"></span>fee_rag</span>
+            <span>FAISS</span>
+          </div>
+          <div class="pipe-node branch" id="nodeGeneral">
+            <span class="pipe-node-left"><span class="pipe-dot"></span>general</span>
+            <span>LLM</span>
+          </div>
+          <div class="pipe-node" id="nodeResponse">
+            <span class="pipe-node-left"><span class="pipe-dot"></span>response</span>
+            <span>output</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Profile Footer -->
+      <div class="profile-strip">
+        <div class="profile-left">
+          <div class="student-avatar">👨‍🎓</div>
+          <div class="profile-copy">
+            <strong>Hello, Student!</strong>
+            <span>Let's learn together ✨</span>
+          </div>
+        </div>
+        <button class="reset-icon-btn" id="clearBtn" type="button" title="New Conversation">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== CENTER WORKSPACE ==================== -->
+    <main class="center-col">
+      <!-- Top Search & API Status Header -->
+      <header class="top-header">
+        <button class="mobile-menu-btn" id="menuBtn" type="button" aria-label="Open menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+
+        <form class="top-search-form" id="topSearchForm">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            class="top-search-input"
+            id="topSearchInput"
+            placeholder="Search policies, fees, or anything..."
+            autocomplete="off"
+          />
+          <span class="kbd-hint">⌘ K</span>
+        </form>
+
+        <div class="header-actions">
+          <button class="bell-btn" id="notifResetBtn" type="button" title="New Conversation">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span class="bell-dot" id="bellDot" style="display:none;"></span>
+          </button>
+
+          <div class="api-pill" id="healthPill">
+            <span class="api-dot"></span>
+            <span id="healthText">API Checking...</span>
+            <svg class="api-wave" width="16" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+          </div>
+        </div>
+      </header>
+
+      <!-- Compact Live Metrics Bar (Tablet & Mobile <= 1180px) -->
+      <div class="mobile-metrics-bar" aria-label="Session Telemetry">
+        <span class="mm-item">Prog: <span class="mm-val" id="mmProg">BCA</span></span>
+        <span class="mm-item">Queries: <span class="mm-val" id="mmQueries">0</span></span>
+        <span class="mm-item">Route: <span class="mm-val" id="mmRoute">IDLE</span></span>
+        <span class="mm-item">Latency: <span class="mm-val" id="mmLatency">—</span></span>
+      </div>
+
+      <!-- Main Workspace Scroll Stage -->
+      <section class="workspace-scroll" id="workspaceScroll">
+        <!-- Hero Banner -->
+        <div class="hero-banner" id="heroBanner">
+          <div class="hero-copy">
+            <span class="hero-tag">✦ Smart. Helpful. Reliable</span>
+            <h2 class="hero-heading">
+              University Policy &amp;<br />
+              <span class="accent">Fee AI Assistant</span>
+            </h2>
+            <p class="hero-sub">
+              Get instant answers about university policies, fees, rules and more.
+            </p>
+            <button class="start-chat-btn" id="startChatBtn" type="button">
+              <span>Start a Chat</span>
+              <span>→</span>
+            </button>
+          </div>
+
+          <!-- 3D-Style Crest Illustration matching reference -->
+          <div class="hero-illustration" aria-hidden="true">
+            <svg width="215" height="175" viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="capGrad" x1="40" y1="20" x2="170" y2="95" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#3b82f6"/>
+                  <stop offset="100%" stop-color="#1e3a8a"/>
+                </linearGradient>
+                <linearGradient id="bookBlue" x1="90" y1="110" x2="195" y2="165" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#2563eb"/>
+                  <stop offset="100%" stop-color="#1e40af"/>
+                </linearGradient>
+                <linearGradient id="docGrad" x1="65" y1="58" x2="145" y2="155" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="100%" stop-color="#e0ebff"/>
+                </linearGradient>
+                <filter id="softShadow" x="20" y="15" width="185" height="160" filterUnits="userSpaceOnUse">
+                  <feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#1d4ed8" flood-opacity="0.18"/>
+                </filter>
+              </defs>
+
+              <!-- Orbital ring -->
+              <ellipse cx="112" cy="108" rx="86" ry="34" transform="rotate(-16 112 108)" stroke="#93c5fd" stroke-width="1.6" stroke-dasharray="4 3"/>
+
+              <!-- Sparkles -->
+              <path d="M188 30 L191 38 L199 41 L191 44 L188 52 L185 44 L177 41 L185 38 Z" fill="#2563eb"/>
+              <path d="M38 66 L40 71 L45 73 L40 75 L38 80 L36 75 L31 73 L36 71 Z" fill="#60a5fa"/>
+
+              <g filter="url(#softShadow)">
+                <!-- Stacked Books -->
+                <rect x="88" y="138" width="96" height="18" rx="6" fill="#1e3a8a"/>
+                <rect x="94" y="122" width="90" height="18" rx="6" fill="url(#bookBlue)"/>
+                <rect x="102" y="126" width="76" height="5" rx="2.5" fill="#bfdbfe" opacity="0.65"/>
+                <rect x="98" y="142" width="80" height="5" rx="2.5" fill="#93c5fd" opacity="0.45"/>
+
+                <!-- Official Policy Scroll / Document -->
+                <rect x="66" y="64" width="74" height="84" rx="14" fill="url(#docGrad)" stroke="#ffffff" stroke-width="2"/>
+                <!-- University Emblem on Doc -->
+                <circle cx="103" cy="92" r="14" fill="#dbeafe"/>
+                <path d="M95 96H111M97 96V90M103 96V90M109 96V90M94 90L103 84L112 90H94Z" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Doc lines -->
+                <rect x="81" y="114" width="44" height="5" rx="2.5" fill="#93c5fd"/>
+                <rect x="81" y="124" width="36" height="5" rx="2.5" fill="#bfdbfe"/>
+                <rect x="81" y="134" width="26" height="5" rx="2.5" fill="#dbeafe"/>
+
+                <!-- Graduation Cap -->
+                <path d="M108 24L172 47L108 70L44 47L108 24Z" fill="url(#capGrad)"/>
+                <path d="M74 58V74C74 81 89 87 108 87C127 87 142 81 142 74V58L108 70L74 58Z" fill="#1e3a8a"/>
+                <!-- Gold Tassel -->
+                <path d="M158 52V78" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="158" cy="82" r="4.5" fill="#f59e0b"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Popular Queries Section (4 Cards) -->
+        <div class="popular-section" id="popularSection">
+          <div class="section-row-head">
+            <div class="section-row-title">
+              <span>⚡</span>
+              <span>Popular Queries</span>
+            </div>
+            <button class="view-all-btn" id="openKbBtn" type="button">
+              <span>View Knowledge Base</span>
+              <span>→</span>
+            </button>
+          </div>
+
+          <div class="popular-grid">
+            <button class="query-card" type="button" data-prompt="What is the annual tuition and total 3-year fee for my programme?">
+              <div class="qcard-icon blue">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+              </div>
+              <div class="qcard-body">
+                <h4>Fee Structure</h4>
+                <p>Check annual tuition fees</p>
+              </div>
+              <span class="qcard-arrow blue">→</span>
+            </button>
+
+            <button class="query-card" type="button" data-prompt="What are the late fee penalty rules, payment mode, and security deposit refund guidelines?">
+              <div class="qcard-icon purple">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+              </div>
+              <div class="qcard-body">
+                <h4>Admission Rules</h4>
+                <p>Know payment &amp; refund rules</p>
+              </div>
+              <span class="qcard-arrow purple">→</span>
+            </button>
+
+            <button class="query-card" type="button" data-prompt="What is the minimum attendance requirement, passing percentage, and grace marks policy?">
+              <div class="qcard-icon green">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  <polyline points="9 12 11 14 15 10"></polyline>
+                </svg>
+              </div>
+              <div class="qcard-body">
+                <h4>Exam Policies</h4>
+                <p>See exam guidelines</p>
+              </div>
+              <span class="qcard-arrow green">→</span>
+            </button>
+
+            <button class="query-card" type="button" data-prompt="What are the promotion rules, summer training requirements, and credits needed for my degree?">
+              <div class="qcard-icon orange">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                </svg>
+              </div>
+              <div class="qcard-body">
+                <h4>Academic Handbook</h4>
+                <p>Get complete handbook</p>
+              </div>
+              <span class="qcard-arrow orange">→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Knowledge Base View -->
+        <div class="kb-panel" id="kbPanel">
+          <div class="chat-toolbar">
+            <span class="chat-toolbar-label">
+              <span>📚</span>
+              <span>Indexed FAISS Vector Knowledge Base (2 PDFs)</span>
+            </span>
+            <button class="back-home-btn" type="button" id="kbBackBtn">← Back to Home</button>
+          </div>
+
+          <div class="kb-grid">
+            <div class="kb-card">
+              <div class="kb-head">
+                <div class="kb-file">
+                  <div class="qcard-icon blue">📄</div>
+                  <div>
+                    <h4 style="font-size:0.95rem;">fee_structure.pdf</h4>
+                    <span style="font-size:0.74rem;color:var(--text-muted);">IITM Fee Structure 2024–25 • 4 Pages</span>
+                  </div>
+                </div>
+                <span class="kb-badge">FAISS Indexed</span>
+              </div>
+              <p style="font-size:0.82rem;color:var(--text-slate);line-height:1.5;">
+                Official fee schedule across BCA, BBA, and B.Com (H), including payment mode (Demand Draft), late charges, refunds, scholarships, and education loans.
+              </p>
+              <div class="kb-topics">
+                <span class="kb-topic-tag">Annual Tuition</span>
+                <span class="kb-topic-tag">Late Penalties</span>
+                <span class="kb-topic-tag">Refund Policy</span>
+                <span class="kb-topic-tag">Scholarships</span>
+              </div>
+              <button class="kb-ask-btn" type="button" data-prompt="What scholarships and fee concessions are available?">
+                Query fee_structure.pdf →
+              </button>
+            </div>
+
+            <div class="kb-card">
+              <div class="kb-head">
+                <div class="kb-file">
+                  <div class="qcard-icon orange">📘</div>
+                  <div>
+                    <h4 style="font-size:0.95rem;">academics_handbook.pdf</h4>
+                    <span style="font-size:0.74rem;color:var(--text-muted);">IITM Academic Handbook 2024–25 • 7 Pages</span>
+                  </div>
+                </div>
+                <span class="kb-badge">FAISS Indexed</span>
+              </div>
+              <p style="font-size:0.82rem;color:var(--text-slate);line-height:1.5;">
+                Complete academic regulations covering 75% attendance rule, 75/25 &amp; 60/40 evaluation, CPI grading, grace marks, promotion, summer training, and BCA courses.
+              </p>
+              <div class="kb-topics">
+                <span class="kb-topic-tag">75% Attendance</span>
+                <span class="kb-topic-tag">CPI &amp; Grace Marks</span>
+                <span class="kb-topic-tag">Promotion Rules</span>
+                <span class="kb-topic-tag">Summer Training</span>
+              </div>
+              <button class="kb-ask-btn" type="button" data-prompt="Explain the CPI grading system and grace marks rules.">
+                Query academics_handbook.pdf →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Chat Stream -->
+        <div class="chat-stream" id="chatStream">
+          <div class="chat-toolbar">
+            <span class="chat-toolbar-label">
+              <span>💬</span>
+              <span id="activeProgLabel">Active Conversation • BCA</span>
+            </span>
+            <button class="back-home-btn" id="backHomeBtn" type="button">Show Hero &amp; Quick Queries</button>
+          </div>
+          <div id="chatMessages" style="display:flex;flex-direction:column;gap:14px;"></div>
+        </div>
+      </section>
+
+      <!-- Bottom Floating White Input Bar -->
+      <div class="composer-wrap">
+        <form class="composer-card" id="chatForm">
+          <div class="composer-left">
+            <div class="input-row">
+              <span class="sparkle-icon">✦</span>
+              <textarea
+                id="queryInput"
+                rows="1"
+                placeholder="Ask about tuition fees, attendance policies, grace marks, or say hello..."
+                required
+              ></textarea>
+            </div>
+
+            <div class="quick-chips-row">
+              <button class="action-chip" type="button" id="chipSamples">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/>
+                </svg>
+                <span>Sample Questions</span>
+              </button>
+              <button class="action-chip" type="button" id="chipKb">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+                <span>Knowledge Base</span>
+              </button>
+              <button class="action-chip" type="button" id="chipGeneral">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <span>General Chitchat (Direct LLM)</span>
+              </button>
+            </div>
+          </div>
+
+          <button class="send-btn" id="sendBtn" type="submit" aria-label="Send query">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </form>
+
+        <div class="footer-strip">
+          <span class="footer-left">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="color:#0f172a;">
+              <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1 14l-3.5-3.5 1.41-1.41L11 13.17l4.59-4.58L17 10l-6 6z"/>
+            </svg>
+            <span>Powered by FAISS • LangGraph • Gemini</span>
+          </span>
+          <span>Campus Policy AI &nbsp;v1.0.0</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== RIGHT PANEL ==================== -->
+    <aside class="right-col">
+      <!-- Quick Stats Card -->
+      <div class="panel-card">
+        <div class="panel-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span>Quick Stats</span>
+        </div>
+
+        <div class="stats-list">
+          <div class="stat-row">
+            <div class="stat-left">
+              <div class="stat-icon blue">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="stat-value" id="statQueries">0</div>
+                <div class="stat-label">Queries Sent</div>
+              </div>
+            </div>
+            <span class="stat-pill blue" id="statRagRatio">Session</span>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-left">
+              <div class="stat-icon green">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+              <div>
+                <div class="stat-value" id="statRoute">Idle</div>
+                <div class="stat-label">Last Route Used</div>
+              </div>
+            </div>
+            <span class="stat-pill muted" id="statRouteTag">Ready</span>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-left">
+              <div class="stat-icon indigo">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </div>
+              <div>
+                <div class="stat-value" id="statLatency">—</div>
+                <div class="stat-label">Response Latency</div>
+              </div>
+            </div>
+            <span class="stat-pill muted" id="statLatencyTag">Live</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity Card -->
+      <div class="panel-card activity-card">
+        <div class="panel-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>Recent Activity</span>
+        </div>
+
+        <div class="activity-list" id="activityList">
+          <div class="activity-empty" id="activityEmpty">
+            No queries sent in this session yet. Click any Popular Query card or type a question below to see live LangGraph routing activity.
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // DOM References
+    const sidebar = document.getElementById("sidebar");
+    const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+    const menuBtn = document.getElementById("menuBtn");
+
+    const navHome = document.getElementById("navHome");
+    const navChat = document.getElementById("navChat");
+    const navKb = document.getElementById("navKb");
+    const chatCountBadge = document.getElementById("chatCountBadge");
+
+    const progPills = document.querySelectorAll(".prog-pill");
+    const progDesc = document.getElementById("progDesc");
+    const activeProgLabel = document.getElementById("activeProgLabel");
+
+    const pipeStatusTag = document.getElementById("pipeStatusTag");
+    const nodeClassifier = document.getElementById("nodeClassifier");
+    const nodeAcademic = document.getElementById("nodeAcademic");
+    const nodeFee = document.getElementById("nodeFee");
+    const nodeGeneral = document.getElementById("nodeGeneral");
+    const nodeResponse = document.getElementById("nodeResponse");
+
+    const topSearchForm = document.getElementById("topSearchForm");
+    const topSearchInput = document.getElementById("topSearchInput");
+    const healthPill = document.getElementById("healthPill");
+    const healthText = document.getElementById("healthText");
+
+    const workspaceScroll = document.getElementById("workspaceScroll");
+    const heroBanner = document.getElementById("heroBanner");
+    const popularSection = document.getElementById("popularSection");
+    const kbPanel = document.getElementById("kbPanel");
+    const chatStream = document.getElementById("chatStream");
+    const chatMessages = document.getElementById("chatMessages");
+
+    const startChatBtn = document.getElementById("startChatBtn");
+    const openKbBtn = document.getElementById("openKbBtn");
+    const kbBackBtn = document.getElementById("kbBackBtn");
+    const backHomeBtn = document.getElementById("backHomeBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const notifResetBtn = document.getElementById("notifResetBtn");
+    const bellDot = document.getElementById("bellDot");
+
+    const chatForm = document.getElementById("chatForm");
+    const queryInput = document.getElementById("queryInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    const chipSamples = document.getElementById("chipSamples");
+    const chipKb = document.getElementById("chipKb");
+    const chipGeneral = document.getElementById("chipGeneral");
+
+    const statQueries = document.getElementById("statQueries");
+    const statRagRatio = document.getElementById("statRagRatio");
+    const statRoute = document.getElementById("statRoute");
+    const statRouteTag = document.getElementById("statRouteTag");
+    const statLatency = document.getElementById("statLatency");
+    const statLatencyTag = document.getElementById("statLatencyTag");
+    const activityList = document.getElementById("activityList");
+
+    let currentProgramme = "BCA";
+    let isBusy = false;
+    let queryCount = 0;
+    let ragCount = 0;
+    let messageCount = 0;
+    let thinkingTimers = [];
+    const activityRecords = [];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatInlineMarkdown(text) {
+      return text
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, "$1<em>$2</em>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>");
+    }
+
+    function formatAnswer(rawText) {
+      const safe = escapeHtml(rawText);
+      const lines = safe.split(/\r?\n/);
+      let html = "";
+      let inList = false;
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        const bulletMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+        if (bulletMatch) {
+          if (!inList) {
+            html += "<ul>";
+            inList = true;
+          }
+          html += `<li>${formatInlineMarkdown(bulletMatch[1])}</li>`;
+        } else {
+          if (inList) {
+            html += "</ul>";
+            inList = false;
+          }
+          if (trimmed.length > 0) {
+            html += `<p>${formatInlineMarkdown(trimmed)}</p>`;
+          }
+        }
+      }
+      if (inList) html += "</ul>";
+      return html || `<p>${safe}</p>`;
+    }
+
+    function scrollToBottom() {
+      workspaceScroll.scrollTo({ top: workspaceScroll.scrollHeight, behavior: "smooth" });
+    }
+
+    // View Switching ("home" | "chat" | "kb")
+    function setView(view) {
+      [navHome, navChat, navKb].forEach((b) => b.classList.remove("active"));
+
+      if (view === "kb") {
+        navKb.classList.add("active");
+        heroBanner.classList.add("hidden");
+        popularSection.classList.add("hidden");
+        chatStream.classList.remove("active");
+        kbPanel.classList.add("active");
+      } else if (view === "chat") {
+        navChat.classList.add("active");
+        heroBanner.classList.add("hidden");
+        popularSection.classList.add("hidden");
+        kbPanel.classList.remove("active");
+        chatStream.classList.add("active");
+        scrollToBottom();
+      } else {
+        navHome.classList.add("active");
+        kbPanel.classList.remove("active");
+        heroBanner.classList.remove("hidden");
+        popularSection.classList.remove("hidden");
+        if (messageCount > 0) {
+          chatStream.classList.add("active");
+        } else {
+          chatStream.classList.remove("active");
+        }
+        workspaceScroll.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      toggleSidebar(false);
+    }
+
+    navHome.addEventListener("click", () => setView("home"));
+    navChat.addEventListener("click", () => setView("chat"));
+    navKb.addEventListener("click", () => setView("kb"));
+    openKbBtn.addEventListener("click", () => setView("kb"));
+    kbBackBtn.addEventListener("click", () => setView("home"));
+    backHomeBtn.addEventListener("click", () => setView("home"));
+    chipSamples.addEventListener("click", () => setView("home"));
+    chipKb.addEventListener("click", () => setView("kb"));
+
+    startChatBtn.addEventListener("click", () => {
+      if (messageCount > 0) {
+        setView("chat");
+      }
+      queryInput.focus();
+    });
+
+    // Mobile drawer
+    function toggleSidebar(open) {
+      sidebar.classList.toggle("open", open);
+      sidebarBackdrop.classList.toggle("open", open);
+    }
+    menuBtn.addEventListener("click", () => toggleSidebar(true));
+    sidebarBackdrop.addEventListener("click", () => toggleSidebar(false));
+
+    // Programme Selector
+    progPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        progPills.forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        currentProgramme = pill.dataset.prog;
+        progDesc.textContent = pill.dataset.desc;
+        activeProgLabel.textContent = `Active Conversation • ${currentProgramme}`;
+        const mmProg = document.getElementById("mmProg");
+        if (mmProg) mmProg.textContent = currentProgramme;
+      });
+    });
+
+    // LangGraph Pipeline Status Visualizer
+    function clearPipelineClasses() {
+      [nodeClassifier, nodeAcademic, nodeFee, nodeGeneral, nodeResponse].forEach((node) => {
+        node.className = node.classList.contains("branch") ? "pipe-node branch" : "pipe-node";
+      });
+    }
+
+    function setPipelineRunning() {
+      clearPipelineClasses();
+      pipeStatusTag.className = "pipeline-badge running";
+      pipeStatusTag.textContent = "ROUTING";
+      nodeClassifier.classList.add("is-running");
+    }
+
+    function setPipelineResult(queryType) {
+      clearPipelineClasses();
+      const route = queryType || "general";
+      pipeStatusTag.className = `pipeline-badge ${route}`;
+      pipeStatusTag.textContent = route.toUpperCase();
+      nodeClassifier.classList.add("is-done");
+      if (route === "academic") nodeAcademic.classList.add("is-academic");
+      else if (route === "fee") nodeFee.classList.add("is-fee");
+      else nodeGeneral.classList.add("is-general");
+      nodeResponse.classList.add("is-done");
+    }
+
+    function resetPipeline() {
+      clearPipelineClasses();
+      pipeStatusTag.className = "pipeline-badge";
+      pipeStatusTag.textContent = "IDLE";
+    }
+
+    // Recent Activity Feed + Right Stats
+    function formatRelativeTime(ts) {
+      const diffSec = Math.floor((Date.now() - ts) / 1000);
+      if (diffSec < 10) return "Just now";
+      if (diffSec < 60) return `${diffSec}s ago`;
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin}m ago`;
+      return `${Math.floor(diffMin / 60)}h ago`;
+    }
+
+    function renderActivityFeed() {
+      if (activityRecords.length === 0) {
+        activityList.innerHTML = `
+          <div class="activity-empty">
+            No queries sent in this session yet. Click any Popular Query card or type a question below to see live LangGraph routing activity.
+          </div>
+        `;
+        return;
+      }
+
+      activityList.innerHTML = activityRecords
+        .slice(0, 6)
+        .map((item) => {
+          const dotCls =
+            item.route === "fee" ? "green" : item.route === "academic" ? "blue" : "purple";
+          return `
+            <div class="activity-item" data-query="${escapeHtml(item.query)}" title="Click to ask again">
+              <div class="activity-left">
+                <span class="activity-dot ${dotCls}"></span>
+                <span class="activity-text">${escapeHtml(item.label)}</span>
+              </div>
+              <span class="activity-time">${formatRelativeTime(item.ts)}</span>
+            </div>
+          `;
+        })
+        .join("");
+
+      activityList.querySelectorAll(".activity-item").forEach((el) => {
+        el.addEventListener("click", () => {
+          const q = el.getAttribute("data-query");
+          if (q) sendQuery(q);
+        });
+      });
+    }
+
+    setInterval(renderActivityFeed, 20000);
+
+    function updateMetrics(data, latencySec, query) {
+      queryCount += 1;
+      if (data.used_retrieval) ragCount += 1;
+
+      statQueries.textContent = String(queryCount);
+      statRagRatio.textContent = `${ragCount} RAG`;
+
+      statRoute.textContent = data.used_retrieval ? "FAISS RAG" : "Direct LLM";
+      statRouteTag.textContent = (data.query_type || "general").toUpperCase();
+      statRouteTag.className = `stat-pill ${data.used_retrieval ? "green" : "purple"}`;
+
+      statLatency.textContent = `${latencySec.toFixed(1)}s`;
+      statLatencyTag.textContent = latencySec < 2.5 ? "Fast" : "Live";
+      statLatencyTag.className = `stat-pill ${latencySec < 2.5 ? "green" : "blue"}`;
+
+      const mmQueries = document.getElementById("mmQueries");
+      const mmRoute = document.getElementById("mmRoute");
+      const mmLatency = document.getElementById("mmLatency");
+      if (mmQueries) mmQueries.textContent = String(queryCount);
+      if (mmRoute) mmRoute.textContent = (data.query_type || "general").toUpperCase();
+      if (mmLatency) mmLatency.textContent = `${latencySec.toFixed(1)}s`;
+
+      const shortQuery = query.length > 34 ? `${query.slice(0, 34)}...` : query;
+      activityRecords.unshift({
+        label: `[${data.programme}] ${shortQuery}`,
+        query,
+        route: data.query_type || "general",
+        ts: Date.now(),
+      });
+      renderActivityFeed();
+      bellDot.style.display = "block";
+    }
+
+    // Chat Message Builders
+    function appendUserMessage(text) {
+      messageCount += 1;
+      chatCountBadge.textContent = String(messageCount);
+      chatCountBadge.classList.add("visible");
+
+      const row = document.createElement("div");
+      row.className = "msg-row user";
+      row.innerHTML = `<div class="msg-bubble">${escapeHtml(text)}</div>`;
+      chatMessages.appendChild(row);
+      scrollToBottom();
+    }
+
+    const BOT_LOGO_SVG = `
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M12 2.5V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="12" cy="2.2" r="1.3" fill="#93c5fd"/>
+        <rect x="4" y="5.5" width="16" height="13" rx="5" fill="rgba(255,255,255,0.16)" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M2.5 10.5V13.5M21.5 10.5V13.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <rect x="7" y="9" width="10" height="5.5" rx="2.5" fill="#0f172a" fill-opacity="0.35"/>
+        <circle class="bot-eye" cx="9.6" cy="11.8" r="1.25" fill="#93c5fd"/>
+        <circle class="bot-eye" cx="14.4" cy="11.8" r="1.25" fill="#93c5fd"/>
+        <path d="M9.5 16.2C10.3 16.9 13.7 16.9 14.5 16.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    `;
+
+    function appendLoadingMessage() {
+      const row = document.createElement("div");
+      row.className = "msg-row assistant";
+      row.innerHTML = `
+        <div class="bot-avatar thinking">${BOT_LOGO_SVG}</div>
+        <div class="msg-bubble loader-bubble" role="status" aria-label="Loading response">
+          <div class="ai-wave-loader">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+      `;
+      chatMessages.appendChild(row);
+      scrollToBottom();
+      return row;
+    }
+
+    function clearThinkingTimers() {
+      thinkingTimers.forEach((t) => clearTimeout(t));
+      thinkingTimers = [];
+    }
+
+    function streamTextIntoElement(targetEl, fullText) {
+      const tokens = fullText.split(/(\s+)/);
+      let index = 0;
+      const step = tokens.length > 180 ? 4 : tokens.length > 80 ? 2 : 1;
+
+      function tick() {
+        index = Math.min(index + step, tokens.length);
+        const partial = tokens.slice(0, index).join("");
+        if (index < tokens.length) {
+          targetEl.innerHTML = formatAnswer(partial) + '<span class="stream-caret"></span>';
+          scrollToBottom();
+          requestAnimationFrame(() => setTimeout(tick, 16));
+        } else {
+          targetEl.innerHTML = formatAnswer(fullText);
+          scrollToBottom();
+        }
+      }
+      tick();
+    }
+
+    function renderAssistantMessage(row, data) {
+      const isRetrieval = Boolean(data.used_retrieval);
+      const pillClass = isRetrieval ? "retrieval" : "direct";
+      const pillLabel = isRetrieval ? "📄 Document Retrieval" : "⚡ Direct LLM";
+      const routeMeta = data.query_type ? `route:${data.query_type}` : "";
+      const chunkMeta = isRetrieval && data.document_count ? ` • ${data.document_count} chunks` : "";
+
+      let contextHtml = "";
+      if (isRetrieval && data.retrieved_context) {
+        contextHtml = `
+          <details class="context-drawer">
+            <summary>View Retrieved PDF Context (${data.document_count} chunks)</summary>
+            <pre>${escapeHtml(data.retrieved_context)}</pre>
+          </details>
+        `;
+      }
+
+      row.innerHTML = `
+        <div class="bot-avatar">${BOT_LOGO_SVG}</div>
+        <div class="msg-bubble">
+          <div class="msg-head">
+            <div class="msg-badges">
+              <span class="route-pill ${pillClass}">${pillLabel}</span>
+              <span class="route-sub">${escapeHtml(routeMeta + chunkMeta)}</span>
+            </div>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <div class="msg-content"></div>
+          ${contextHtml}
+        </div>
+      `;
+
+      const copyBtn = row.querySelector(".copy-btn");
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(data.answer);
+          copyBtn.textContent = "✓ Copied";
+          setTimeout(() => { copyBtn.textContent = "Copy"; }, 1600);
+        } catch {
+          copyBtn.textContent = "Failed";
+        }
+      });
+
+      streamTextIntoElement(row.querySelector(".msg-content"), data.answer);
+    }
+
+    function renderErrorMessage(row, message) {
+      row.innerHTML = `
+        <div class="bot-avatar" style="background:#ef4444;">⚠️</div>
+        <div class="msg-bubble">
+          <div class="msg-content"><p style="color:#dc2626;font-weight:600;">${escapeHtml(message)}</p></div>
+        </div>
+      `;
+      scrollToBottom();
+    }
+
+    // Core /ask API invocation
+    async function sendQuery(text) {
+      const query = text.trim();
+      if (!query || isBusy) return;
+
+      isBusy = true;
+      sendBtn.disabled = true;
+      queryInput.value = "";
+      queryInput.style.height = "auto";
+      topSearchInput.value = "";
+
+      setView("chat");
+      setPipelineRunning();
+      appendUserMessage(query);
+      const loadingRow = appendLoadingMessage();
+
+      const t0 = performance.now();
+      try {
+        const res = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query,
+            programme: currentProgramme,
+          }),
+        });
+
+        const payload = await res.json();
+        const latencySec = (performance.now() - t0) / 1000;
+        clearThinkingTimers();
+
+        if (!res.ok) {
+          throw new Error(payload.detail || `Request failed (${res.status})`);
+        }
+
+        setPipelineResult(payload.query_type);
+        updateMetrics(payload, latencySec, query);
+        renderAssistantMessage(loadingRow, payload);
+      } catch (err) {
+        clearThinkingTimers();
+        resetPipeline();
+        renderErrorMessage(loadingRow, `Error: ${err.message}`);
+      } finally {
+        isBusy = false;
+        sendBtn.disabled = false;
+        queryInput.focus();
+      }
+    }
+
+    // Reset Conversation
+    function resetConversation() {
+      chatMessages.innerHTML = "";
+      messageCount = 0;
+      chatCountBadge.textContent = "0";
+      chatCountBadge.classList.remove("visible");
+      bellDot.style.display = "none";
+      resetPipeline();
+      setView("home");
+    }
+
+    clearBtn.addEventListener("click", resetConversation);
+    notifResetBtn.addEventListener("click", resetConversation);
+
+    // Quick Cards & Knowledge Base Prompts
+    document.querySelectorAll(".query-card, .kb-ask-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const prompt = btn.getAttribute("data-prompt");
+        if (prompt) sendQuery(prompt);
+      });
+    });
+
+    chipGeneral.addEventListener("click", () => {
+      sendQuery("Hi! What can you help me with today?");
+    });
+
+    // Top Search Submit & ⌘K / Ctrl+K shortcut
+    topSearchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendQuery(topSearchInput.value);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        topSearchInput.focus();
+      }
+    });
+
+    // Bottom Composer Input
+    queryInput.addEventListener("input", () => {
+      queryInput.style.height = "auto";
+      queryInput.style.height = `${Math.min(queryInput.scrollHeight, 110)}px`;
+    });
+
+    queryInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendQuery(queryInput.value);
+      }
+    });
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendQuery(queryInput.value);
+    });
+
+    // GET /health Check
+    fetch("/health")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.status === "ok") {
+          healthPill.classList.remove("offline");
+          healthText.textContent = "API Connected";
+        } else {
+          healthPill.classList.add("offline");
+          healthText.textContent = "API Degraded";
+        }
+      })
+      .catch(() => {
+        healthPill.classList.add("offline");
+        healthText.textContent = "API Offline";
+      });
+  </script>
+</body>
+</html>

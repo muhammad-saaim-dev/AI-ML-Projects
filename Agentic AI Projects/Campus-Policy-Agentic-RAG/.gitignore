@@ -1,0 +1,33 @@
+# Secrets & Environment Variables
+.env
+.env.*
+!.env.example
+
+# Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python Cache & Build Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Local FAISS Vector Store & Index Caches
+*.faiss
+*.pkl
+faiss_index/
+faiss_cache/
+vectorstore/
+vector_db/
+*.db
+*.sqlite3
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

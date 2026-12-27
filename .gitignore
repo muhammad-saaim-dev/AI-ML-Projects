@@ -9,3 +9,11 @@ __pycache__/
 .venv/
 env/
 venv/
+
+# Local FAISS vector store caches
+*.faiss
+*.pkl
+faiss_index/
+faiss_cache/
+vectorstore/
+vector_db/
