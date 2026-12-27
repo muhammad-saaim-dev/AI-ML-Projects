@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkedIn Agent Studio — Autonomous Reflection Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #080a0f;
+      --bg-surface: #10131a;
+      --bg-surface-elevated: #151923;
+      --bg-inset: #0b0e14;
+      --bg-card-inner: #141821;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.45);
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.4);
+      --linkedin-blue: #0a66c2;
+      --danger: #ef4444;
+      --danger-dim: rgba(239, 68, 68, 0.14);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(ellipse 65% 45% at 50% -10%, rgba(245, 158, 11, 0.07), transparent 70%),
+        radial-gradient(ellipse 40% 35% at 85% 95%, rgba(16, 185, 129, 0.04), transparent 70%);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    .app-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 18px 24px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Top Header Bar */
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #171510, #0d0f14);
+      border: 1.5px solid var(--amber);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.16);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      color: var(--amber);
+      user-select: none;
+    }
+
+    .brand-text h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .brand-text p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Live Pipeline Header Box */
+    .pipeline-panel {
+      flex: 1;
+      min-width: 540px;
+      max-width: 740px;
+      background: linear-gradient(180deg, rgba(20, 23, 31, 0.94), rgba(14, 17, 24, 0.96));
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 10px 18px 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .pipeline-panel.is-running {
+      border-color: rgba(245, 158, 11, 0.32);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 28px rgba(245, 158, 11, 0.08);
+    }
+
+    .pipeline-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+
+    .pipeline-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--emerald);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+    }
+
+    .pipeline-panel.is-running .pipeline-dot {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.9);
+      animation: pulseDot 1.2s ease-in-out infinite;
+    }
+
+    .pipeline-track {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .pipeline-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px 6px 7px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: all 0.25s ease;
+    }
+
+    .stage-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+      flex-shrink: 0;
+      transition: all 0.25s ease;
+    }
+
+    .stage-pill.done {
+      color: #d1fae5;
+    }
+
+    .stage-pill.done .stage-icon {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: var(--emerald);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.22);
+    }
+
+    .stage-pill.active {
+      color: #ffffff;
+      font-weight: 600;
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.58);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.2);
+    }
+
+    .stage-pill.active .stage-icon {
+      background: var(--amber);
+      border-color: var(--amber-bright);
+      color: #0b0e14;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.6);
+      animation: pulseRing 1.4s ease-in-out infinite;
+    }
+
+    .stage-pill.skipped {
+      opacity: 0.48;
+    }
+
+    .stage-arrow {
+      color: var(--text-muted);
+      font-size: 13px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    /* Right Status Badges */
+    .header-status {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .health-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.11);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      transition: all 0.25s ease;
+    }
+
+    .health-pill.offline {
+      background: var(--danger-dim);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .health-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--emerald);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+    }
+
+    .health-pill.offline .health-dot {
+      background: var(--danger);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+    }
+
+    .iteration-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--amber);
+      padding-right: 4px;
+    }
+
+    /* 2-Column Main Split Layout */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(360px, 43.5%) 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(18, 21, 29, 0.96), rgba(14, 17, 24, 0.98));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title-group h2 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: #ffffff;
+    }
+
+    .card-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    /* Max Iterations Selector */
+    .loops-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 3px 4px 3px 9px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .loop-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .loop-btn:hover {
+      color: #ffffff;
+    }
+
+    .loop-btn.active {
+      background: var(--amber);
+      color: #0b0e14;
+    }
+
+    /* Topic Input */
+    .topic-input {
+      width: 100%;
+      background: var(--bg-inset);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      resize: none;
+      min-height: 52px;
+    }
+
+    .topic-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .topic-input:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+    }
+
+    /* Sample Pills */
+    .sample-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+
+    .sample-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      padding: 7px 12px;
+      color: #d1d5db;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .sample-pill:hover {
+      border-color: var(--amber-border);
+      background: rgba(245, 158, 11, 0.08);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .sample-pill.selected {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fef3c7;
+    }
+
+    /* Run Agent Loop CTA */
+    .run-button {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 18px;
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      color: #0b0e14;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.24);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .run-button:hover:not(:disabled) {
+      filter: brightness(1.06);
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.34);
+      transform: translateY(-1px);
+    }
+
+    .run-button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .run-button:disabled {
+      opacity: 0.72;
+      cursor: not-allowed;
+    }
+
+    .error-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--danger-dim);
+      border: 1px solid rgba(239, 68, 68, 0.38);
+      color: #fecaca;
+      font-size: 12.5px;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    /* Reviewer Critic Timeline */
+    .timeline-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .timeline-meta {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .timeline-list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .timeline-empty {
+      padding: 20px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .timeline-item {
+      position: relative;
+      padding-left: 32px;
+      padding-bottom: 18px;
+      cursor: pointer;
+    }
+
+    .timeline-item:last-child {
+      padding-bottom: 2px;
+    }
+
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: 9px;
+      top: 22px;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .timeline-item:last-child::before {
+      display: none;
+    }
+
+    .timeline-item.rejected::before {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.65), rgba(16, 185, 129, 0.45));
+    }
+
+    .timeline-item.approved::before {
+      background: rgba(16, 185, 129, 0.55);
+    }
+
+    .timeline-node {
+      position: absolute;
+      left: 0;
+      top: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--bg-surface);
+      border: 2px solid var(--amber);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+    }
+
+    .timeline-node.rejected::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--amber);
+    }
+
+    .timeline-node.approved {
+      border-color: var(--emerald);
+      background: var(--emerald);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.5);
+    }
+
+    .timeline-node.running {
+      border-color: var(--amber);
+      animation: pulseRing 1.3s ease-in-out infinite;
+    }
+
+    .timeline-node.running::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--amber);
+    }
+
+    .attempt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .attempt-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .verdict-badge {
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .verdict-badge.rejected {
+      background: var(--amber);
+      color: #0b0e14;
+    }
+
+    .verdict-badge.approved {
+      background: var(--emerald);
+      color: #052016;
+    }
+
+    .verdict-badge.running {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--amber-bright);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .search-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #6ee7b7;
+    }
+
+    .attempt-latency {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .feedback-box {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 11px 13px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .timeline-item:hover .feedback-box,
+    .timeline-item.selected .feedback-box {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: #181d29;
+    }
+
+    .feedback-heading {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e5e7eb;
+      margin-bottom: 4px;
+    }
+
+    .feedback-body {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      padding-left: 24px;
+    }
+
+    .search-queries-line {
+      margin-top: 7px;
+      padding-left: 24px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Right Column: LinkedIn Post Preview */
+    .preview-card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .linkedin-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--linkedin-blue);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      letter-spacing: -0.04em;
+      flex-shrink: 0;
+    }
+
+    .preview-status-chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+    }
+
+    .preview-status-chip.live {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+
+    .preview-status-chip.draft-view {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+      cursor: pointer;
+    }
+
+    .copy-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-bright);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .copy-button:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--amber);
+    }
+
+    .copy-button.copied {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: var(--emerald);
+      color: #6ee7b7;
+    }
+
+    .copy-button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .linkedin-post-frame {
+      flex: 1;
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .post-author-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar-circle {
+      width: 50px;
+      height: 50px;
+      border-radius: 999px;
+      background: linear-gradient(145deg, #273248, #141925);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .author-meta h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .author-meta .headline {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .author-meta .timestamp {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .post-body {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      font-size: 15px;
+      line-height: 1.66;
+      color: #e5e7eb;
+    }
+
+    .post-paragraph {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .post-cta {
+      border-left: 3px solid var(--amber);
+      padding: 3px 0 3px 13px;
+      color: #f9fafb;
+      font-weight: 600;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .skeleton-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .skeleton-line {
+      height: 13px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(245, 158, 11, 0.11) 50%, rgba(255, 255, 255, 0.04) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+
+    .post-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      padding-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .footer-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .word-count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #d1d5db;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(11, 14, 20, 0.28);
+      border-top-color: #0b0e14;
+      border-radius: 999px;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes shimmer {
+      to { background-position: -200% 0; }
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.85); }
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+    }
+
+    @media (max-width: 1080px) {
+      .pipeline-panel {
+        order: 3;
+        min-width: 100%;
+        max-width: 100%;
+      }
+
+      .studio-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app-shell {
+        padding: 14px 14px 28px;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      .linkedin-post-frame {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">in</div>
+        <div class="brand-text">
+          <h1>LinkedIn Agent Studio</h1>
+          <p>Autonomous Reflection Engine</p>
+        </div>
+      </div>
+
+      <section id="pipelinePanel" class="pipeline-panel" aria-label="Live LangGraph Reflection Pipeline">
+        <div class="pipeline-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="2 12 6 12 9 4 15 20 18 12 22 12"></polyline>
+          </svg>
+          <span>Live LangGraph Reflection Pipeline</span>
+          <span class="pipeline-dot" aria-hidden="true"></span>
+        </div>
+        <div class="pipeline-track">
+          <div class="stage-pill" data-stage="writer">
+            <span class="stage-icon">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+              </svg>
+            </span>
+            <span>Writer Agent</span>
+          </div>
+          <span class="stage-arrow" aria-hidden="true">→</span>
+          <div class="stage-pill" data-stage="tools">
+            <span class="stage-icon">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+            </span>
+            <span>Tavily Web Search</span>
+          </div>
+          <span class="stage-arrow" aria-hidden="true">→</span>
+          <div class="stage-pill" data-stage="draft_extractor">
+            <span class="stage-icon">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+            </span>
+            <span>Draft Extractor</span>
+          </div>
+          <span class="stage-arrow" aria-hidden="true">→</span>
+          <div class="stage-pill" data-stage="reviewer">
+            <span class="stage-icon">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+            </span>
+            <span>Critic Reviewer</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="header-status">
+        <div id="healthPill" class="health-pill">
+          <span class="health-dot"></span>
+          <span id="healthText">FastAPI Connected</span>
+        </div>
+        <div class="iteration-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+          <span id="iterationText">Iterations: 0/3</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Studio Grid -->
+    <main class="studio-grid">
+      <!-- Left Column -->
+      <div class="left-column">
+        <!-- Topic Input Card -->
+        <section class="card" aria-label="Topic Input">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="#f59e0b" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <h2>Topic Input</h2>
+            </div>
+            <div class="loops-picker" title="Maximum Critic reflection attempts">
+              <span>Max</span>
+              <button type="button" class="loop-btn" data-max="1">1</button>
+              <button type="button" class="loop-btn" data-max="2">2</button>
+              <button type="button" class="loop-btn active" data-max="3">3</button>
+            </div>
+          </div>
+          <p class="card-subtitle">Enter a topic for our multi-agent reflection engine...</p>
+
+          <textarea
+            id="topicInput"
+            class="topic-input"
+            rows="2"
+            placeholder="e.g. The Future of AI in Software Development..."
+          ></textarea>
+
+          <div class="sample-pills">
+            <button type="button" class="sample-pill" data-topic="AI in Everyday Life">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                <polyline points="16 7 22 7 22 13"></polyline>
+              </svg>
+              AI in Everyday Life
+            </button>
+            <button type="button" class="sample-pill" data-topic="Building Better Products">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                <polyline points="16 7 22 7 22 13"></polyline>
+              </svg>
+              Building Better Products
+            </button>
+            <button type="button" class="sample-pill" data-topic="Tech Career Growth">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                <polyline points="16 7 22 7 22 13"></polyline>
+              </svg>
+              Tech Career Growth
+            </button>
+          </div>
+
+          <button type="button" id="runBtn" class="run-button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="6 3 20 12 6 21 6 3"></polygon>
+            </svg>
+            <span>Run Agent Loop</span>
+          </button>
+
+          <div id="errorBanner" class="error-banner" role="alert"></div>
+        </section>
+
+        <!-- Reviewer Critic Timeline Card -->
+        <section class="card timeline-card" aria-label="Reviewer Critic Timeline">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                <line x1="9" y1="10" x2="9.01" y2="10"></line>
+                <line x1="12" y1="10" x2="12.01" y2="10"></line>
+                <line x1="15" y1="10" x2="15.01" y2="10"></line>
+              </svg>
+              <h2>Reviewer Critic Timeline</h2>
+            </div>
+            <span id="timelineSummary" class="timeline-meta">Ready</span>
+          </div>
+
+          <div id="timelineList" class="timeline-list">
+            <div class="timeline-empty">
+              Submit a topic above to watch the Writer, Tavily Search, and Critic Reviewer iterate until approved.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: LinkedIn Post Preview -->
+      <section class="card preview-card" aria-label="LinkedIn Post Preview">
+        <div class="preview-header">
+          <div class="card-title-group">
+            <div class="linkedin-badge" aria-hidden="true">in</div>
+            <h2>LinkedIn Post Preview</h2>
+            <span id="previewBadge" class="preview-status-chip">Sample Preview</span>
+          </div>
+          <button type="button" id="copyBtn" class="copy-button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copyBtnText">Copy Post</span>
+          </button>
+        </div>
+
+        <article class="linkedin-post-frame">
+          <div>
+            <div class="post-author-row">
+              <div class="avatar-circle" aria-hidden="true">
+                <svg width="38" height="38" viewBox="0 0 40 40" fill="none">
+                  <circle cx="20" cy="14" r="6.5" fill="#e5e7eb" />
+                  <path d="M8.5 34c1.8-6.2 6.2-9.5 11.5-9.5s9.7 3.3 11.5 9.5" fill="#9ca3af" />
+                </svg>
+              </div>
+              <div class="author-meta">
+                <h3>Tech Explorer</h3>
+                <div class="headline">Software Engineer | AI Enthusiast</div>
+                <div class="timestamp">
+                  <span id="postTimestamp">Just now</span>
+                  <span>•</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div id="postBody" class="post-body"></div>
+          </div>
+
+          <div class="post-footer">
+            <div id="footerNote" class="footer-note">
+              <span>Clean Editorial Copy • Hashtag-Free</span>
+            </div>
+            <div class="word-count-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+              <span id="wordCountText">0 words</span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const SAMPLE_POST = [
+      "The real power of AI isn't just in building smarter tools — it's in how we use them to solve meaningful problems.",
+      "From automating busy work to unlocking new possibilities in healthcare, education, and software engineering, AI is reshaping the way teams think, build, and ship.",
+      "But here's the catch: technology alone isn't enough. The people who understand it, question it, and pair it with human judgment will shape a better future.",
+      "So, what's one way you're using AI in your work or daily life?"
+    ].join("\n\n");
+
+    const state = {
+      maxAttempts: 3,
+      isRunning: false,
+      attemptsUsed: 0,
+      attemptHistory: [],
+      finalPost: SAMPLE_POST,
+      displayedPost: SAMPLE_POST,
+      isSample: true,
+      selectedAttempt: null,
+      totalLatency: null
+    };
+
+    const topicInput = document.getElementById("topicInput");
+    const runBtn = document.getElementById("runBtn");
+    const errorBanner = document.getElementById("errorBanner");
+    const pipelinePanel = document.getElementById("pipelinePanel");
+    const stageEls = Array.from(document.querySelectorAll(".stage-pill"));
+    const healthPill = document.getElementById("healthPill");
+    const healthText = document.getElementById("healthText");
+    const iterationText = document.getElementById("iterationText");
+    const timelineList = document.getElementById("timelineList");
+    const timelineSummary = document.getElementById("timelineSummary");
+    const postBody = document.getElementById("postBody");
+    const postTimestamp = document.getElementById("postTimestamp");
+    const wordCountText = document.getElementById("wordCountText");
+    const previewBadge = document.getElementById("previewBadge");
+    const footerNote = document.getElementById("footerNote");
+    const copyBtn = document.getElementById("copyBtn");
+    const copyBtnText = document.getElementById("copyBtnText");
+
+    function stripHashtags(text) {
+      return text
+        .split("\n")
+        .filter((line) => !/^\s*(?:#[A-Za-z][A-Za-z0-9_]*\s*)+$/.test(line))
+        .map((line) => line.replace(/(?:\s+#[A-Za-z][A-Za-z0-9_]*)+$/g, "").trimEnd())
+        .join("\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    }
+
+    function countWords(text) {
+      const cleaned = (text || "").trim();
+      if (!cleaned) return 0;
+      return cleaned.split(/\s+/).length;
+    }
+
+    function renderPost(text) {
+      const clean = stripHashtags(text || "");
+      state.displayedPost = clean;
+      postBody.innerHTML = "";
+
+      if (!clean) {
+        wordCountText.textContent = "0 words";
+        return;
+      }
+
+      const paragraphs = clean
+        .split(/\n\s*\n/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+
+      paragraphs.forEach((para, idx) => {
+        const el = document.createElement("p");
+        const isLastCta = idx === paragraphs.length - 1 && paragraphs.length > 1 && (para.includes("?") || para.length < 180);
+        el.className = isLastCta ? "post-cta" : "post-paragraph";
+        el.textContent = para;
+        postBody.appendChild(el);
+      });
+
+      const words = countWords(clean);
+      wordCountText.textContent = `${words} ${words === 1 ? "word" : "words"}`;
+      copyBtn.disabled = !clean;
+    }
+
+    function renderLoadingSkeleton() {
+      postBody.innerHTML = `
+        <div class="skeleton-stack" aria-label="Generating draft">
+          <div class="skeleton-line" style="width: 92%"></div>
+          <div class="skeleton-line" style="width: 78%"></div>
+          <div class="skeleton-line" style="width: 96%; margin-top: 8px;"></div>
+          <div class="skeleton-line" style="width: 88%"></div>
+          <div class="skeleton-line" style="width: 64%"></div>
+          <div class="skeleton-line" style="width: 84%; margin-top: 8px;"></div>
+        </div>
+      `;
+      wordCountText.textContent = "...";
+      copyBtn.disabled = true;
+    }
+
+    function updateIterationBadge(used, max) {
+      iterationText.textContent = `Iterations: ${used}/${max}`;
+    }
+
+    function setStages(statusMap) {
+      stageEls.forEach((el) => {
+        const stage = el.dataset.stage;
+        el.classList.remove("active", "done", "skipped");
+        const status = statusMap[stage];
+        if (status) {
+          el.classList.add(status);
+        }
+      });
+    }
+
+    function resetStages() {
+      setStages({});
+    }
+
+    function renderTimeline(activeAttemptNum = null) {
+      const items = state.attemptHistory;
+      if (!items.length && !activeAttemptNum) {
+        timelineList.innerHTML = `
+          <div class="timeline-empty">
+            Submit a topic above to watch the Writer, Tavily Search, and Critic Reviewer iterate until approved.
+          </div>
+        `;
+        return;
+      }
+
+      timelineList.innerHTML = "";
+
+      items.forEach((item) => {
+        const wrapper = document.createElement("div");
+        const statusClass = item.is_approved ? "approved" : "rejected";
+        const isSelected = state.selectedAttempt === item.attempt;
+        wrapper.className = `timeline-item ${statusClass}${isSelected ? " selected" : ""}`;
+
+        const node = document.createElement("div");
+        node.className = `timeline-node ${statusClass}`;
+        if (item.is_approved) {
+          node.innerHTML = `
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#052016" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          `;
+        }
+
+        const headerRow = document.createElement("div");
+        headerRow.className = "attempt-row";
+
+        const titleLeft = document.createElement("div");
+        titleLeft.className = "attempt-title";
+        titleLeft.innerHTML = `
+          <span>Attempt ${item.attempt} •</span>
+          <span class="verdict-badge ${statusClass}">${item.is_approved ? "APPROVED" : "REJECTED"}</span>
+          ${item.used_web_search ? '<span class="search-tag">Tavily Search</span>' : ""}
+        `;
+
+        const latencyRight = document.createElement("div");
+        latencyRight.className = "attempt-latency";
+        latencyRight.innerHTML = `
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>${Number(item.latency_seconds || 0).toFixed(1)}s</span>
+        `;
+
+        headerRow.appendChild(titleLeft);
+        headerRow.appendChild(latencyRight);
+
+        const box = document.createElement("div");
+        box.className = "feedback-box";
+        const headingIcon = item.is_approved
+          ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="#10b981"><circle cx="12" cy="12" r="10"></circle><path d="m8.5 12.5 2.5 2.5 4.5-5" stroke="#052016" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>`
+          : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`;
+
+        box.innerHTML = `
+          <div class="feedback-heading">
+            ${headingIcon}
+            <span>Critic Feedback:</span>
+          </div>
+          <p class="feedback-body"></p>
+        `;
+        box.querySelector(".feedback-body").textContent = item.review_feedback || "No feedback provided.";
+
+        if (item.search_queries && item.search_queries.length) {
+          const queriesEl = document.createElement("div");
+          queriesEl.className = "search-queries-line";
+          queriesEl.textContent = `Search query: "${item.search_queries.join('", "')}"`;
+          box.appendChild(queriesEl);
+        }
+
+        wrapper.appendChild(node);
+        wrapper.appendChild(headerRow);
+        wrapper.appendChild(box);
+
+        wrapper.addEventListener("click", () => {
+          if (!item.draft) return;
+          state.selectedAttempt = item.attempt;
+          renderPost(item.draft);
+          const isFinal = item.attempt === state.attemptHistory[state.attemptHistory.length - 1]?.attempt;
+          if (isFinal) {
+            previewBadge.textContent = item.is_approved ? "Approved Output" : "Latest Draft";
+            previewBadge.className = item.is_approved ? "preview-status-chip live" : "preview-status-chip";
+          } else {
+            previewBadge.textContent = `Attempt ${item.attempt} Draft • Back to Final`;
+            previewBadge.className = "preview-status-chip draft-view";
+          }
+          renderTimeline();
+        });
+
+        timelineList.appendChild(wrapper);
+      });
+
+      if (activeAttemptNum && !items.some((it) => it.attempt === activeAttemptNum)) {
+        const pending = document.createElement("div");
+        pending.className = "timeline-item";
+        pending.style.cursor = "default";
+        pending.innerHTML = `
+          <div class="timeline-node running"></div>
+          <div class="attempt-row">
+            <div class="attempt-title">
+              <span>Attempt ${activeAttemptNum} •</span>
+              <span class="verdict-badge running">EVALUATING</span>
+            </div>
+          </div>
+          <div class="feedback-box">
+            <div class="feedback-heading">
+              <span>Agent Loop Running...</span>
+            </div>
+            <p class="feedback-body">Writer, Tavily Search, and Critic Reviewer are crafting and reviewing this draft.</p>
+          </div>
+        `;
+        timelineList.appendChild(pending);
+      }
+    }
+
+    function showError(message) {
+      errorBanner.textContent = message;
+      errorBanner.classList.add("visible");
+    }
+
+    function clearError() {
+      errorBanner.textContent = "";
+      errorBanner.classList.remove("visible");
+    }
+
+    function setRunningUI(running) {
+      state.isRunning = running;
+      runBtn.disabled = running;
+      pipelinePanel.classList.toggle("is-running", running);
+
+      if (running) {
+        runBtn.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>Running Agent Loop...</span>`;
+      } else {
+        runBtn.innerHTML = `
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6 3 20 12 6 21 6 3"></polygon>
+          </svg>
+          <span>Run Agent Loop</span>
+        `;
+      }
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error("Health endpoint failed");
+        healthPill.classList.remove("offline");
+        healthText.textContent = "FastAPI Connected";
+      } catch {
+        healthPill.classList.add("offline");
+        healthText.textContent = "FastAPI Disconnected";
+      }
+    }
+
+    function applyFinalResult(result) {
+      state.isSample = false;
+      state.finalPost = stripHashtags(result.final_post || "");
+      state.attemptsUsed = result.attempts_used || 0;
+      state.totalLatency = result.latency_seconds || null;
+
+      if (Array.isArray(result.attempt_history) && result.attempt_history.length > 0) {
+        state.attemptHistory = result.attempt_history;
+      } else {
+        state.attemptHistory = [
+          {
+            attempt: result.attempts_used || 1,
+            draft: state.finalPost,
+            is_approved: Boolean(result.is_approved),
+            review_feedback: result.reviewer_feedback || "",
+            latency_seconds: result.latency_seconds || 0,
+            used_web_search: false,
+            search_queries: []
+          }
+        ];
+      }
+
+      const lastAttempt = state.attemptHistory[state.attemptHistory.length - 1];
+      state.selectedAttempt = lastAttempt ? lastAttempt.attempt : null;
+
+      const usedSearchAnywhere = state.attemptHistory.some((a) => a.used_web_search);
+      setStages({
+        writer: "done",
+        tools: usedSearchAnywhere ? "done" : "skipped",
+        draft_extractor: "done",
+        reviewer: "done"
+      });
+
+      updateIterationBadge(state.attemptsUsed, result.max_attempts || state.maxAttempts);
+      timelineSummary.textContent = `${state.attemptsUsed} ${state.attemptsUsed === 1 ? "attempt" : "attempts"} • ${Number(result.latency_seconds || 0).toFixed(1)}s total`;
+      postTimestamp.textContent = "Just now";
+      previewBadge.textContent = result.is_approved ? "Approved Output" : "Max Loops Reached";
+      previewBadge.className = result.is_approved ? "preview-status-chip live" : "preview-status-chip draft-view";
+      footerNote.textContent = result.is_approved
+        ? `Approved in ${state.attemptsUsed} ${state.attemptsUsed === 1 ? "iteration" : "iterations"} • Hashtag-Free`
+        : `Completed ${state.attemptsUsed} ${state.attemptsUsed === 1 ? "iteration" : "iterations"} • Hashtag-Free`;
+
+      renderTimeline();
+      renderPost(state.finalPost);
+    }
+
+    async function runStreamedLoop(topic, maxAttempts) {
+      const response = await fetch("/generate-post/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic, max_attempts: maxAttempts })
+      });
+
+      if (!response.ok || !response.body) {
+        throw new Error("Stream unavailable");
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let stageState = {};
+      let currentAttempt = 1;
+      let finalPayload = null;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\n\n");
+        buffer = events.pop() || "";
+
+        for (const rawEvent of events) {
+          const line = rawEvent
+            .split("\n")
+            .find((l) => l.startsWith("data: "));
+          if (!line) continue;
+
+          const event = JSON.parse(line.slice(6));
+
+          if (event.type === "node_active") {
+            currentAttempt = event.attempt || currentAttempt;
+            updateIterationBadge(currentAttempt, event.max_attempts || maxAttempts);
+            if (event.node === "writer") {
+              stageState = { writer: "active" };
+            } else {
+              stageState = { ...stageState, [event.node]: "active" };
+            }
+            setStages(stageState);
+            renderTimeline(currentAttempt);
+          } else if (event.type === "node_complete") {
+            stageState = { ...stageState, [event.node]: "done" };
+            if (event.node === "writer" && !event.called_tools && !stageState.tools) {
+              stageState.tools = "skipped";
+            }
+            if (event.node === "draft_extractor" && event.draft) {
+              renderPost(event.draft);
+              previewBadge.textContent = `Attempt ${event.attempt || currentAttempt} • Reviewing...`;
+              previewBadge.className = "preview-status-chip draft-view";
+            }
+            setStages(stageState);
+          } else if (event.type === "attempt_complete" && event.attempt_record) {
+            state.attemptHistory.push(event.attempt_record);
+            state.selectedAttempt = event.attempt_record.attempt;
+            renderTimeline();
+            if (event.attempt_record.draft) {
+              renderPost(event.attempt_record.draft);
+              previewBadge.textContent = event.attempt_record.is_approved
+                ? "Approved Output"
+                : `Attempt ${event.attempt_record.attempt} Draft`;
+              previewBadge.className = event.attempt_record.is_approved
+                ? "preview-status-chip live"
+                : "preview-status-chip draft-view";
+            }
+          } else if (event.type === "complete" && event.result) {
+            finalPayload = event.result;
+          } else if (event.type === "error") {
+            throw new Error(event.detail || "Agent pipeline error");
+          }
+        }
+      }
+
+      if (!finalPayload) {
+        throw new Error("Stream ended before returning final post.");
+      }
+
+      applyFinalResult(finalPayload);
+    }
+
+    async function runStandardLoop(topic, maxAttempts) {
+      setStages({ writer: "active" });
+      const stageTimer1 = setTimeout(() => setStages({ writer: "done", tools: "active" }), 900);
+      const stageTimer2 = setTimeout(() => setStages({ writer: "done", tools: "done", draft_extractor: "active" }), 2200);
+      const stageTimer3 = setTimeout(() => setStages({ writer: "done", tools: "done", draft_extractor: "done", reviewer: "active" }), 3400);
+
+      try {
+        const res = await fetch("/generate-post", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ topic, max_attempts: maxAttempts })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Failed to generate post");
+        }
+        applyFinalResult(data);
+      } finally {
+        clearTimeout(stageTimer1);
+        clearTimeout(stageTimer2);
+        clearTimeout(stageTimer3);
+      }
+    }
+
+    async function handleRun() {
+      if (state.isRunning) return;
+      clearError();
+
+      const topic = topicInput.value.trim();
+      if (topic.length < 2) {
+        showError("Please enter a topic (at least 2 characters) before running the agent loop.");
+        topicInput.focus();
+        return;
+      }
+
+      setRunningUI(true);
+      state.attemptHistory = [];
+      state.selectedAttempt = null;
+      timelineSummary.textContent = "Running...";
+      previewBadge.textContent = "Generating...";
+      previewBadge.className = "preview-status-chip";
+      updateIterationBadge(1, state.maxAttempts);
+      renderLoadingSkeleton();
+      renderTimeline(1);
+
+      try {
+        try {
+          await runStreamedLoop(topic, state.maxAttempts);
+        } catch (streamErr) {
+          // If SSE stream couldn't connect, gracefully fall back to standard POST /generate-post
+          if (streamErr.message === "Stream unavailable") {
+            await runStandardLoop(topic, state.maxAttempts);
+          } else {
+            throw streamErr;
+          }
+        }
+      } catch (err) {
+        resetStages();
+        showError(err.message || "Unable to complete agent reflection loop.");
+        timelineSummary.textContent = "Error";
+        renderTimeline();
+        renderPost(state.finalPost);
+      } finally {
+        setRunningUI(false);
+      }
+    }
+
+    // Event bindings
+    document.querySelectorAll(".sample-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        topicInput.value = pill.dataset.topic || "";
+        document.querySelectorAll(".sample-pill").forEach((p) => p.classList.remove("selected"));
+        pill.classList.add("selected");
+        clearError();
+        topicInput.focus();
+      });
+    });
+
+    document.querySelectorAll(".loop-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (state.isRunning) return;
+        state.maxAttempts = Number(btn.dataset.max || 3);
+        document.querySelectorAll(".loop-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        updateIterationBadge(state.attemptsUsed, state.maxAttempts);
+      });
+    });
+
+    previewBadge.addEventListener("click", () => {
+      if (!state.attemptHistory.length) return;
+      const last = state.attemptHistory[state.attemptHistory.length - 1];
+      if (state.selectedAttempt !== last.attempt) {
+        state.selectedAttempt = last.attempt;
+        renderPost(state.finalPost);
+        previewBadge.textContent = last.is_approved ? "Approved Output" : "Max Loops Reached";
+        previewBadge.className = last.is_approved ? "preview-status-chip live" : "preview-status-chip draft-view";
+        renderTimeline();
+      }
+    });
+
+    topicInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleRun();
+      }
+    });
+
+    runBtn.addEventListener("click", handleRun);
+
+    copyBtn.addEventListener("click", async () => {
+      if (!state.displayedPost) return;
+      try {
+        await navigator.clipboard.writeText(state.displayedPost);
+        copyBtn.classList.add("copied");
+        copyBtnText.textContent = "Copied!";
+        setTimeout(() => {
+          copyBtn.classList.remove("copied");
+          copyBtnText.textContent = "Copy Post";
+        }, 1800);
+      } catch {
+        showError("Clipboard permission denied. You can select and copy the post manually.");
+      }
+    });
+
+    // Initialize UI
+    renderPost(SAMPLE_POST);
+    updateIterationBadge(0, state.maxAttempts);
+    checkHealth();
+    setInterval(checkHealth, 30000);
+  </script>
+</body>
+</html>
