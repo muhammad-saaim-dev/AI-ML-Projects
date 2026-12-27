@@ -1,18 +1,32 @@
 (() => {
   "use strict";
 
+  const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 48; // r = 48 -> ~301.59
+
+  const CAT_ICON_SVG = `
+    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+      <path d="M4 5l3 3.5A7.5 7.5 0 0 1 12 7c1.9 0 3.6.6 5 1.5L20 5v6.5c0 4.4-3.6 7.5-8 7.5s-8-3.1-8-7.5V5z"/>
+    </svg>`;
+
+  const DOG_ICON_SVG = `
+    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+      <path d="M6 5c-1.7 0-3 1.7-3 4 0 1.4.6 2.5 1.5 3.1V15c0 2.8 3.4 4.5 7.5 4.5s7.5-1.7 7.5-4.5v-2.9c.9-.6 1.5-1.7 1.5-3.1 0-2.3-1.3-4-3-4-1.2 0-2.2.8-2.7 2H8.7C8.2 5.8 7.2 5 6 5z"/>
+    </svg>`;
+
   const state = {
     info: null,
     activeTab: "single",
     currentSource: null, // { type: 'file', file } | { type: 'sample', filename, url }
     originalPreviewUrl: null,
     lastResult: null,
-    viewMode: "gradcam", // 'gradcam' | 'input' | 'original'
+    viewMode: "original", // 'original' | 'gradcam' | 'input'
     gradcamTargetIdx: null,
     history: [],
     batchResult: null,
     breedFilterSpecies: "All",
     breedSearch: "",
+    sampleByBreed: {},
+    gaugeAnimId: null,
   };
 
   const els = {
@@ -23,6 +37,8 @@
     globalAlertClose: document.getElementById("global-alert-close"),
 
     navTabs: document.querySelectorAll(".nav-tab"),
+    btnModelTab: document.getElementById("btn-model-tab"),
+    btnBackScanner: document.getElementById("btn-back-scanner"),
     tabPanels: document.querySelectorAll(".tab-panel"),
 
     dropzone: document.getElementById("dropzone"),
@@ -30,15 +46,16 @@
     fileInput: document.getElementById("file-input"),
     visualStage: document.getElementById("visual-stage"),
     stageFrame: document.getElementById("stage-frame"),
+    stageCanvas: document.getElementById("stage-canvas"),
     stageBaseImg: document.getElementById("stage-base-img"),
     stageOverlayImg: document.getElementById("stage-overlay-img"),
+    scanLaser: document.getElementById("scan-laser"),
     inferLoader: document.getElementById("infer-loader"),
 
-    viewBtns: document.querySelectorAll(".stage-toolbar .seg-btn"),
+    viewBtns: document.querySelectorAll("#tab-single .seg-btn"),
     opacityControl: document.getElementById("opacity-control"),
     heatmapOpacity: document.getElementById("heatmap-opacity"),
     opacityValue: document.getElementById("opacity-value"),
-    gradcamLegend: document.getElementById("gradcam-legend"),
     gradcamTargetLabel: document.getElementById("gradcam-target-label"),
 
     optGradcam: document.getElementById("opt-gradcam"),
@@ -49,22 +66,28 @@
     samplesStrip: document.getElementById("samples-strip"),
 
     latencyBadge: document.getElementById("latency-badge"),
+    resultSubtitle: document.getElementById("result-subtitle"),
     resultEmpty: document.getElementById("result-empty"),
     resultBody: document.getElementById("result-body"),
-    heroSpecies: document.getElementById("hero-species"),
-    heroClassId: document.getElementById("hero-class-id"),
-    heroTier: document.getElementById("hero-tier"),
     heroBreed: document.getElementById("hero-breed"),
+    heroSpeciesIcon: document.getElementById("hero-species-icon"),
+    heroMatchText: document.getElementById("hero-match-text"),
+    heroClassId: document.getElementById("hero-class-id"),
     heroMeta: document.getElementById("hero-meta"),
     heroProb: document.getElementById("hero-prob"),
+    gaugeCircle: document.getElementById("gauge-circle"),
+
+    speciesSplitBar: document.querySelector(".species-split-bar"),
     catPercent: document.getElementById("cat-percent"),
     dogPercent: document.getElementById("dog-percent"),
     catBar: document.getElementById("cat-bar"),
     dogBar: document.getElementById("dog-bar"),
+
     diagMargin: document.getElementById("diag-margin"),
     diagEntropy: document.getElementById("diag-entropy"),
     diagSize: document.getElementById("diag-size"),
     diagDevice: document.getElementById("diag-device"),
+    topkHeading: document.getElementById("topk-heading"),
     topkList: document.getElementById("topk-list"),
 
     historySection: document.getElementById("history-section"),
@@ -106,19 +129,40 @@
       btn.classList.toggle("active", isMatch);
       btn.setAttribute("aria-selected", String(isMatch));
     });
+    els.btnModelTab.classList.toggle("active", tabName === "model");
     els.tabPanels.forEach((panel) => {
       panel.classList.toggle("active", panel.id === `tab-${tabName}`);
     });
   }
 
-  function speciesClass(species) {
-    return species === "Cat" ? "species-cat" : "species-dog";
+  function normalizeBreedKey(name) {
+    return String(name || "")
+      .toLowerCase()
+      .replace(/\b(cat|dog)\b/g, "")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
   }
 
-  function tierClass(tier) {
-    if (tier === "High Confidence") return "tier-high";
-    if (tier === "Moderate Confidence") return "tier-moderate";
-    return "tier-low";
+  function shortSampleLabel(label) {
+    return String(label || "")
+      .replace(/\bCat\b/i, "")
+      .trim();
+  }
+
+  function startLaserScanLoop() {
+    els.stageCanvas.classList.remove("is-scan-flash", "is-scanning");
+    void els.stageCanvas.offsetWidth;
+    els.stageCanvas.classList.add("is-scanning");
+  }
+
+  function triggerLaserFlash() {
+    els.stageCanvas.classList.remove("is-scanning", "is-scan-flash");
+    void els.stageCanvas.offsetWidth;
+    els.stageCanvas.classList.add("is-scan-flash");
+  }
+
+  function stopLaserScan() {
+    els.stageCanvas.classList.remove("is-scanning");
   }
 
   async function loadInfo() {
@@ -130,15 +174,22 @@
 
       const rt = data.runtime;
       const paramsM = (rt.total_params / 1e6).toFixed(1);
-      els.statusPill.className = "status-pill status-ready";
-      els.statusText.textContent = `ConvNeXt-Base · ${paramsM}M params · ${rt.device} Ready`;
+      els.statusPill.className = "status-indicator status-ready";
+      els.statusText.textContent = "Ready";
+      els.statusPill.title = `ConvNeXt-Base · ${paramsM}M params · ${rt.device} Ready`;
+
+      const sampleMap = {};
+      (data.samples || []).forEach((s) => {
+        sampleMap[normalizeBreedKey(s.label)] = s.url;
+      });
+      state.sampleByBreed = sampleMap;
 
       renderSamples(data.samples || []);
       renderModelCard(data);
       renderBreedsDirectory();
     } catch (err) {
-      els.statusPill.className = "status-pill status-error";
-      els.statusText.textContent = "Model connection failed";
+      els.statusPill.className = "status-indicator status-error";
+      els.statusText.textContent = "Offline";
       showAlert(`Failed to connect to backend: ${err.message}`);
     }
   }
@@ -155,10 +206,28 @@
     samples.forEach((s) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "sample-chip";
-      btn.innerHTML = `<img src="${s.url}" alt="${s.label}" /><span>${s.label}</span>`;
+      btn.className = "sample-avatar-btn";
+      btn.dataset.filename = s.filename;
+      const displayLabel = shortSampleLabel(s.label);
+      btn.title = `Test ${displayLabel}`;
+      btn.innerHTML = `
+        <span class="sample-avatar-ring">
+          <img src="${s.url}" alt="${displayLabel}" />
+        </span>
+        <span class="sample-avatar-label">${displayLabel}</span>
+      `;
       btn.addEventListener("click", () => runSamplePrediction(s));
       els.samplesStrip.appendChild(btn);
+    });
+  }
+
+  function highlightActiveSample() {
+    const activeName =
+      state.currentSource && state.currentSource.type === "sample"
+        ? state.currentSource.filename
+        : null;
+    els.samplesStrip.querySelectorAll(".sample-avatar-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.filename === activeName);
     });
   }
 
@@ -167,12 +236,15 @@
       els.dropzoneEmpty.classList.remove("hidden");
       els.visualStage.classList.add("hidden");
       els.dropzone.classList.remove("has-image");
+      els.opacityControl.classList.add("hidden");
+      highlightActiveSample();
       return;
     }
 
     els.dropzoneEmpty.classList.add("hidden");
     els.visualStage.classList.remove("hidden");
     els.dropzone.classList.add("has-image");
+    highlightActiveSample();
 
     const res = state.lastResult;
     const hasGradcam = Boolean(res && res.visuals && res.visuals.gradcam_overlay_url);
@@ -180,7 +252,7 @@
 
     let effectiveView = state.viewMode;
     if (effectiveView === "gradcam" && !hasGradcam) {
-      effectiveView = hasInput ? "input" : "original";
+      effectiveView = state.originalPreviewUrl ? "original" : "input";
     }
     if (effectiveView === "input" && !hasInput) {
       effectiveView = "original";
@@ -192,30 +264,72 @@
 
     if (effectiveView === "original") {
       els.stageFrame.classList.remove("square-fit");
-      els.stageBaseImg.src = state.originalPreviewUrl || res.visuals.model_input_url;
-      els.stageOverlayImg.classList.add("hidden");
+      els.stageBaseImg.src = state.originalPreviewUrl || (hasInput ? res.visuals.model_input_url : "");
+      els.stageOverlayImg.style.opacity = "0";
       els.opacityControl.classList.add("hidden");
-      els.gradcamLegend.classList.add("hidden");
     } else if (effectiveView === "input") {
       els.stageFrame.classList.add("square-fit");
       els.stageBaseImg.src = res.visuals.model_input_url;
-      els.stageOverlayImg.classList.add("hidden");
+      els.stageOverlayImg.style.opacity = "0";
       els.opacityControl.classList.add("hidden");
-      els.gradcamLegend.classList.add("hidden");
     } else {
       els.stageFrame.classList.add("square-fit");
       els.stageBaseImg.src = res.visuals.model_input_url;
       els.stageOverlayImg.src = res.visuals.gradcam_overlay_url;
-      els.stageOverlayImg.style.opacity = String(Number(els.heatmapOpacity.value) / 100);
-      els.stageOverlayImg.classList.remove("hidden");
+      const opacityRatio = Number(els.heatmapOpacity.value) / 100;
+      requestAnimationFrame(() => {
+        els.stageOverlayImg.style.opacity = String(opacityRatio);
+      });
       els.opacityControl.classList.remove("hidden");
-      els.gradcamLegend.classList.remove("hidden");
-
       const target = res.visuals.gradcam_target;
       if (target) {
-        els.gradcamTargetLabel.textContent = `Attention Target: ${target.name} (#${target.class_id})`;
+        els.gradcamTargetLabel.textContent = `${target.name} (#${target.class_id})`;
       }
     }
+  }
+
+  function animateGauge(targetPercent) {
+    if (state.gaugeAnimId) {
+      cancelAnimationFrame(state.gaugeAnimId);
+      state.gaugeAnimId = null;
+    }
+
+    const clamped = Math.max(0, Math.min(100, targetPercent));
+    const targetOffset = GAUGE_CIRCUMFERENCE * (1 - clamped / 100);
+
+    els.gaugeCircle.style.transition = "none";
+    els.gaugeCircle.style.strokeDasharray = String(GAUGE_CIRCUMFERENCE);
+    els.gaugeCircle.style.strokeDashoffset = String(GAUGE_CIRCUMFERENCE);
+    void els.gaugeCircle.getBoundingClientRect();
+
+    els.gaugeCircle.style.transition = "stroke-dashoffset 0.95s cubic-bezier(0.22, 1, 0.36, 1)";
+    els.gaugeCircle.style.strokeDashoffset = String(targetOffset);
+
+    const startTime = performance.now();
+    const duration = 760;
+    const step = (now) => {
+      const progress = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      els.heroProb.textContent = `${(clamped * eased).toFixed(1)}%`;
+      if (progress < 1) {
+        state.gaugeAnimId = requestAnimationFrame(step);
+      } else {
+        els.heroProb.textContent = `${clamped.toFixed(1)}%`;
+        state.gaugeAnimId = null;
+      }
+    };
+    state.gaugeAnimId = requestAnimationFrame(step);
+  }
+
+  function findMatchThumbnail(pred, modelInputUrl) {
+    const key = normalizeBreedKey(pred.name);
+    if (state.sampleByBreed[key]) {
+      return { type: "img", url: state.sampleByBreed[key] };
+    }
+    if (pred.rank === 1 && modelInputUrl) {
+      return { type: "img", url: modelInputUrl };
+    }
+    return { type: "badge", species: pred.species };
   }
 
   function renderPredictionResult(res) {
@@ -229,50 +343,102 @@
     els.latencyBadge.classList.remove("hidden");
     els.latencyBadge.textContent = `${diag.latency_ms} ms`;
 
-    els.heroSpecies.textContent = top.species;
-    els.heroSpecies.className = `species-pill ${speciesClass(top.species)}`;
-    els.heroClassId.textContent = `Class #${top.class_id}`;
-    els.heroTier.textContent = diag.confidence_tier;
-    els.heroTier.className = `tier-pill ${tierClass(diag.confidence_tier)}`;
+    els.resultSubtitle.textContent = `AI prediction with ${diag.confidence_tier.toLowerCase()}`;
     els.heroBreed.textContent = top.name;
-    els.heroMeta.textContent = `${res.filename || "Uploaded image"} · Input ${diag.original_size} → ${diag.model_input_size}`;
-    els.heroProb.textContent = `${top.percent.toFixed(1)}%`;
+    els.heroSpeciesIcon.innerHTML = top.species === "Cat" ? CAT_ICON_SVG : DOG_ICON_SVG;
+    els.heroMatchText.textContent = `${top.species} \u2022 ${top.percent.toFixed(1)}% Match`;
+    els.heroClassId.textContent = `Class #${top.class_id}`;
+    els.heroMeta.textContent = `${res.filename || "Uploaded image"} \u00b7 ${diag.original_size} \u2192 ${diag.model_input_size}`;
 
-    els.catPercent.textContent = `${sp.cat_percent.toFixed(1)}%`;
-    els.dogPercent.textContent = `${sp.dog_percent.toFixed(1)}%`;
-    els.catBar.style.width = `${Math.max(sp.cat_percent, 0)}%`;
-    els.dogBar.style.width = `${Math.max(sp.dog_percent, 0)}%`;
+    animateGauge(top.percent);
+
+    const catPct = Math.max(0, sp.cat_percent);
+    const dogPct = Math.max(0, sp.dog_percent);
+    els.catPercent.textContent = `${catPct.toFixed(1)}%`;
+    els.dogPercent.textContent = `${dogPct.toFixed(1)}%`;
+    els.speciesSplitBar.classList.toggle("dog-dominant", dogPct > catPct);
+    els.catBar.style.width = `${catPct}%`;
+    els.dogBar.style.width = `${dogPct}%`;
 
     els.diagMargin.textContent = `+${diag.top2_margin_percent.toFixed(1)}%`;
     els.diagEntropy.textContent = diag.normalized_entropy.toFixed(3);
     els.diagSize.textContent = diag.original_size;
     els.diagDevice.textContent = diag.device;
 
-    const activeCamId = res.visuals.gradcam_target ? res.visuals.gradcam_target.class_id : null;
+    const kCount = res.predictions.length;
+    els.topkHeading.textContent = `Top ${kCount} Matches`;
+
+    const activeCamId =
+      state.viewMode === "gradcam" && res.visuals.gradcam_target
+        ? res.visuals.gradcam_target.class_id
+        : null;
+
     els.topkList.innerHTML = "";
-    res.predictions.forEach((pred) => {
+    const rowEntries = [];
+    res.predictions.forEach((pred, idx) => {
       const row = document.createElement("button");
       row.type = "button";
-      row.className = "topk-row" + (activeCamId === pred.class_id ? " active-cam" : "");
+      row.className = "match-row" + (activeCamId === pred.class_id ? " active-cam" : "");
+      row.style.transitionDelay = `${idx * 55}ms`;
+
+      const thumbInfo = findMatchThumbnail(pred, res.visuals.model_input_url);
+      const thumbHtml =
+        thumbInfo.type === "img"
+          ? `<img src="${thumbInfo.url}" alt="${pred.name}" />`
+          : `<div class="match-thumb-fallback ${thumbInfo.species === "Dog" ? "is-dog" : ""}">${
+              thumbInfo.species === "Cat" ? CAT_ICON_SVG : DOG_ICON_SVG
+            }</div>`;
+
+      const targetWidth =
+        pred.percent > 0 ? `max(7px, ${Math.min(100, pred.percent)}%)` : "0%";
+
       row.innerHTML = `
-        <div class="topk-fill" style="width: ${Math.min(100, pred.percent)}%"></div>
-        <div class="topk-content">
-          <div class="topk-left">
-            <span class="topk-rank">#${pred.rank}</span>
-            <span class="topk-name">${pred.name}</span>
-            <span class="species-pill ${speciesClass(pred.species)}">${pred.species}</span>
+        <div class="match-thumb">${thumbHtml}</div>
+        <div class="match-mid">
+          <div class="match-title-line">
+            <span class="match-name">${pred.name}</span>
+            ${activeCamId === pred.class_id ? `<span class="match-cam-badge">Grad-CAM</span>` : ""}
           </div>
-          <span class="topk-pct">${pred.percent.toFixed(2)}%</span>
+          <div class="match-track">
+            <div class="match-fill" style="width: 0%"></div>
+          </div>
         </div>
+        <span class="match-pct">${pred.percent.toFixed(1)}%</span>
       `;
+
       row.addEventListener("click", () => {
         if (!els.optGradcam.checked) {
           els.optGradcam.checked = true;
         }
         state.viewMode = "gradcam";
+        const currentCamId =
+          res.visuals && res.visuals.gradcam_target
+            ? res.visuals.gradcam_target.class_id
+            : null;
+        if (res.visuals && res.visuals.gradcam_overlay_url && currentCamId === pred.class_id) {
+          renderStageVisuals();
+          els.topkList.querySelectorAll(".match-row").forEach((r, i) => {
+            const p = res.predictions[i];
+            if (p) r.classList.toggle("active-cam", p.class_id === pred.class_id);
+          });
+          return;
+        }
         runCurrentSource(pred.class_id);
       });
+
       els.topkList.appendChild(row);
+      const fillEl = row.querySelector(".match-fill");
+      fillEl.style.transitionDelay = `${idx * 75}ms`;
+      rowEntries.push({ row, fillEl, targetWidth });
+    });
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        rowEntries.forEach(({ row, fillEl, targetWidth }) => {
+          row.classList.add("is-visible");
+          fillEl.style.width = targetWidth;
+        });
+      });
     });
 
     els.btnRerun.disabled = false;
@@ -307,12 +473,13 @@
       card.innerHTML = `
         <img src="${entry.previewUrl}" alt="${top.name}" />
         <div class="history-card-title">${top.name}</div>
-        <div class="history-card-sub">${top.percent.toFixed(1)}% · ${entry.result.diagnostics.latency_ms}ms</div>
+        <div class="history-card-sub">${top.percent.toFixed(1)}% &middot; ${entry.result.diagnostics.latency_ms}ms</div>
       `;
       card.addEventListener("click", () => {
         state.currentSource = entry.source;
         state.originalPreviewUrl = entry.previewUrl;
         renderPredictionResult(entry.result);
+        triggerLaserFlash();
       });
       els.historyStrip.appendChild(card);
     });
@@ -336,6 +503,7 @@
       renderStageVisuals();
     }
 
+    startLaserScanLoop();
     els.inferLoader.classList.remove("hidden");
     try {
       const fd = new FormData();
@@ -351,10 +519,12 @@
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
       renderPredictionResult(data);
+      triggerLaserFlash();
       if (targetClassIdx === null) {
         pushHistory(data, state.originalPreviewUrl);
       }
     } catch (err) {
+      stopLaserScan();
       showAlert(`Prediction error: ${err.message}`);
     } finally {
       els.inferLoader.classList.add("hidden");
@@ -371,6 +541,7 @@
       renderStageVisuals();
     }
 
+    startLaserScanLoop();
     els.inferLoader.classList.remove("hidden");
     try {
       const res = await fetch("/api/predict-sample", {
@@ -387,10 +558,12 @@
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
       renderPredictionResult(data);
+      triggerLaserFlash();
       if (targetClassIdx === null) {
         pushHistory(data, sample.url);
       }
     } catch (err) {
+      stopLaserScan();
       showAlert(`Sample prediction error: ${err.message}`);
     } finally {
       els.inferLoader.classList.add("hidden");
@@ -410,6 +583,8 @@
     state.currentSource = null;
     state.lastResult = null;
     state.gradcamTargetIdx = null;
+    stopLaserScan();
+    els.stageCanvas.classList.remove("is-scan-flash");
     if (state.originalPreviewUrl && state.originalPreviewUrl.startsWith("blob:")) {
       URL.revokeObjectURL(state.originalPreviewUrl);
     }
@@ -418,6 +593,7 @@
     els.resultBody.classList.add("hidden");
     els.resultEmpty.classList.remove("hidden");
     els.latencyBadge.classList.add("hidden");
+    els.resultSubtitle.textContent = "Ready for breed prediction and spatial diagnostics";
     els.btnRerun.disabled = true;
     els.btnClear.disabled = true;
     renderStageVisuals();
@@ -509,7 +685,7 @@
         card.appendChild(img);
 
         const speciesEl = document.createElement("span");
-        speciesEl.className = `species-pill ${speciesClass(top.species)}`;
+        speciesEl.className = `species-pill ${top.species === "Cat" ? "species-cat" : "species-dog"}`;
         speciesEl.textContent = top.species;
 
         const breedEl = document.createElement("div");
@@ -542,7 +718,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "convnext_pet_batch_results.json";
+    a.download = "petlens_batch_results.json";
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -558,7 +734,7 @@
       ["Total Parameters", rt.total_params.toLocaleString()],
       ["Dataset", tr.dataset],
       ["Input Spec", m.input_size],
-      ["Optimizer & Loss", `${tr.optimizer} · ${tr.loss}`],
+      ["Optimizer & Loss", `${tr.optimizer} \u00b7 ${tr.loss}`],
       ["Best Epoch Accuracy", `${tr.best_test_accuracy}% (Epoch ${tr.best_epoch})`],
       ["Saved Checkpoint Acc", `${tr.saved_test_accuracy}% (Epoch ${tr.saved_epoch})`],
     ];
@@ -606,7 +782,7 @@
         <div class="breed-card">
           <div class="breed-card-top">
             <span class="mono small muted">#${cls.id}</span>
-            <span class="species-pill ${speciesClass(cls.species)}">${cls.species}</span>
+            <span class="species-pill ${cls.species === "Cat" ? "species-cat" : "species-dog"}">${cls.species}</span>
           </div>
           <div class="breed-card-name">${cls.name}</div>
         </div>`
@@ -620,6 +796,12 @@
   els.navTabs.forEach((btn) => {
     btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
   });
+
+  els.btnModelTab.addEventListener("click", () => {
+    setActiveTab(state.activeTab === "model" ? "single" : "model");
+  });
+
+  els.btnBackScanner.addEventListener("click", () => setActiveTab("single"));
 
   els.dropzone.addEventListener("click", (e) => {
     if (!state.currentSource || e.target.closest("#dropzone-empty")) {
@@ -665,14 +847,33 @@
   els.viewBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       state.viewMode = btn.dataset.view;
+      if (state.viewMode === "gradcam" && state.currentSource && (!state.lastResult || !state.lastResult.visuals.gradcam_overlay_url)) {
+        els.optGradcam.checked = true;
+        runCurrentSource(state.gradcamTargetIdx);
+        return;
+      }
       renderStageVisuals();
+      if (state.lastResult) {
+        const activeCamId =
+          state.viewMode === "gradcam" && state.lastResult.visuals.gradcam_target
+            ? state.lastResult.visuals.gradcam_target.class_id
+            : null;
+        els.topkList.querySelectorAll(".match-row").forEach((row, i) => {
+          const pred = state.lastResult.predictions[i];
+          if (pred) {
+            row.classList.toggle("active-cam", activeCamId === pred.class_id);
+          }
+        });
+      }
     });
   });
 
   els.heatmapOpacity.addEventListener("input", () => {
     const val = els.heatmapOpacity.value;
     els.opacityValue.textContent = `${val}%`;
-    els.stageOverlayImg.style.opacity = String(Number(val) / 100);
+    if (state.viewMode === "gradcam") {
+      els.stageOverlayImg.style.opacity = String(Number(val) / 100);
+    }
   });
 
   els.optGradcam.addEventListener("change", () => runCurrentSource(null));

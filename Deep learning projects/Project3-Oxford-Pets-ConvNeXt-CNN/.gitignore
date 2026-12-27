@@ -4,7 +4,10 @@
 # Large trained checkpoint (>100 MB GitHub limit - distribute via GitHub Releases)
 *.pth
 
-# Python & Jupyter cache
+# Environment & Python cache
+.env
+.venv/
+venv/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
