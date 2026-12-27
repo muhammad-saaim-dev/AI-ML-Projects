@@ -1,16 +1,17 @@
 import base64
 import io
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import numpy as np
 import torch
 import torch.nn as nn
 import uvicorn
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse
 from PIL import Image
-from starlette.applications import Starlette
-from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse
-from starlette.routing import Route
+from pydantic import BaseModel
 
 BASE_DIR = Path(__file__).resolve().parent
 WEIGHTS_PATH = BASE_DIR / "mnist_ann.pth"
@@ -18,6 +19,16 @@ INDEX_PATH = BASE_DIR / "index.html"
 
 MNIST_MEAN = 0.1307
 MNIST_STD = 0.3081
+
+
+class PredictRequest(BaseModel):
+    image: str
+
+
+class PredictResponse(BaseModel):
+    prediction: int
+    confidence: float
+    probabilities: list[float]
 
 
 class MNIST_ANN(nn.Module):
@@ -51,7 +62,35 @@ def load_model() -> MNIST_ANN:
     return model
 
 
-MODEL = load_model()
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    application.state.model = load_model()
+    yield
+
+
+app = FastAPI(
+    title="MNIST Digit Recognizer API",
+    description="FastAPI backend serving the trained PyTorch MNIST ANN model.",
+    lifespan=lifespan,
+)
+
+
+def get_model() -> MNIST_ANN:
+    model = getattr(app.state, "model", None)
+    if model is None:
+        model = load_model()
+        app.state.model = model
+    return model
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(_: Request, exc: HTTPException) -> JSONResponse:
+    return JSONResponse({"error": str(exc.detail)}, status_code=exc.status_code)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(_: Request, __: RequestValidationError) -> JSONResponse:
+    return JSONResponse({"error": "Invalid request payload."}, status_code=422)
 
 
 def preprocess_canvas_image(image_bytes: bytes) -> torch.Tensor | None:
@@ -94,52 +133,44 @@ def preprocess_canvas_image(image_bytes: bytes) -> torch.Tensor | None:
     return torch.from_numpy(normalized).unsqueeze(0).unsqueeze(0)
 
 
-async def home(_: Request) -> HTMLResponse:
+@app.get("/", response_class=HTMLResponse)
+async def home() -> HTMLResponse:
     return HTMLResponse(INDEX_PATH.read_text(encoding="utf-8"))
 
 
-async def predict(request: Request) -> JSONResponse:
+@app.get("/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/predict", response_model=PredictResponse)
+async def predict(payload: PredictRequest) -> PredictResponse:
+    if "," not in payload.image:
+        raise HTTPException(status_code=400, detail="Missing image data.")
+
     try:
-        payload = await request.json()
+        encoded = payload.image.split(",", 1)[1]
+        image_bytes = base64.b64decode(encoded, validate=True)
+        tensor = preprocess_canvas_image(image_bytes)
     except Exception:
-        return JSONResponse({"error": "Invalid JSON payload."}, status_code=400)
+        raise HTTPException(status_code=400, detail="Invalid image encoding.")
 
-    data_url = payload.get("image", "")
-    if not isinstance(data_url, str) or "," not in data_url:
-        return JSONResponse({"error": "Missing image data."}, status_code=400)
-
-    try:
-        encoded = data_url.split(",", 1)[1]
-        image_bytes = base64.b64decode(encoded)
-    except Exception:
-        return JSONResponse({"error": "Invalid image encoding."}, status_code=400)
-
-    tensor = preprocess_canvas_image(image_bytes)
     if tensor is None:
-        return JSONResponse({"error": "Please draw a digit first."}, status_code=400)
+        raise HTTPException(status_code=400, detail="Please draw a digit first.")
 
+    model = get_model()
     with torch.no_grad():
-        logits = MODEL(tensor)
+        logits = model(tensor)
         probs = torch.softmax(logits, dim=1).squeeze(0).tolist()
 
     prediction = int(max(range(10), key=lambda idx: probs[idx]))
     confidence = float(probs[prediction])
 
-    return JSONResponse(
-        {
-            "prediction": prediction,
-            "confidence": confidence,
-            "probabilities": probs,
-        }
+    return PredictResponse(
+        prediction=prediction,
+        confidence=confidence,
+        probabilities=probs,
     )
-
-
-app = Starlette(
-    routes=[
-        Route("/", home, methods=["GET"]),
-        Route("/predict", predict, methods=["POST"]),
-    ]
-)
 
 
 if __name__ == "__main__":
