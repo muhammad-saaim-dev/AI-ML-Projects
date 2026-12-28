@@ -2,6 +2,7 @@
 .env
 .venv/
 chroma_db/
+chroma-db/
 uploads/
 *.sqlite3
 *.db

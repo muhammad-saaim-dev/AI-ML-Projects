@@ -520,6 +520,10 @@ class RAGRuntime:
 
     def ask(self, query: str, retriever_mode: str, model_id: str) -> dict[str, Any]:
         """Run retrieval + grounded LLM generation against chroma_db (or ArXiv)."""
+        retriever_mode = (retriever_mode or "mmr").strip().lower()
+        if retriever_mode not in {"mmr", "multiquery", "similarity", "arxiv"}:
+            retriever_mode = "mmr"
+
         t0 = time.perf_counter()
         candidates = self._model_candidates(model_id)
         t_embed_start = time.perf_counter()
@@ -589,6 +593,7 @@ class RAGRuntime:
         is_guardrail = "could not find the answer in the document" in answer.lower()
 
         chunk_payload = []
+        source_passages = []
         for idx, doc in enumerate(docs):
             page = (
                 doc.metadata.get("Entry ID")
@@ -596,12 +601,23 @@ class RAGRuntime:
                 or _display_page(doc.metadata.get("page"))
             )
             source = doc.metadata.get("source") or doc.metadata.get("Authors") or "chroma_db"
+            score = round(max(0.55, 0.96 - idx * 0.06), 2)
             chunk_payload.append(
                 {
                     "page": page,
                     "source": str(source),
                     "text": doc.page_content,
-                    "score": round(max(0.55, 0.96 - idx * 0.06), 2),
+                    "score": score,
+                }
+            )
+            source_passages.append(
+                {
+                    "page_number": page,
+                    "source": str(source),
+                    "snippet": doc.page_content,
+                    "content": doc.page_content,
+                    "score": score,
+                    "relevance": int(round(score * 100)),
                 }
             )
 
@@ -609,8 +625,10 @@ class RAGRuntime:
             "ok": True,
             "answer": answer,
             "model_used": model_used,
+            "retriever_mode": retriever_mode,
             "is_guardrail": is_guardrail,
             "chunks": chunk_payload,
+            "source_passages": source_passages,
             "generated_queries": [q for q in generated_queries if isinstance(q, str)],
             "prompt_preview": _format_prompt_preview(docs, query),
             "timings": {
@@ -695,9 +713,9 @@ class RAGRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
-        if parsed.path == "/api/upload":
+        if parsed.path in ("/api/upload", "/upload"):
             self._handle_upload(parsed)
-        elif parsed.path == "/api/ask":
+        elif parsed.path in ("/api/ask", "/ask"):
             self._handle_ask()
         else:
             self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown endpoint"})
@@ -751,7 +769,9 @@ class RAGRequestHandler(BaseHTTPRequestHandler):
             return
 
         query = str(payload.get("query", "")).strip()
-        retriever_mode = str(payload.get("retriever", "mmr")).strip()
+        retriever_mode = str(
+            payload.get("retriever_mode") or payload.get("retriever") or "mmr"
+        ).strip().lower()
         model_id = str(payload.get("model", "auto")).strip()
 
         if not query:
