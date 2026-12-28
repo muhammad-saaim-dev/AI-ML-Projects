@@ -27,13 +27,17 @@ def load_model():
 def transcribe_chunk(
     chunk_path: str,
     translate: bool = False,
-    use_gemini: bool = False,
+    use_gemini: bool = True,
     roman_urdu: bool = True,
+    language: str = "auto",
 ) -> str:
     """Transcribe (or translate to English) a single audio chunk via Gemini or Whisper."""
     if use_gemini:
         return transcribe_audio_gemini(
-            chunk_path, translate=translate, roman_urdu=roman_urdu
+            chunk_path,
+            translate=translate,
+            roman_urdu=roman_urdu,
+            language=language,
         )
 
     model = load_model()
@@ -47,15 +51,19 @@ def transcribe_all(
     translate: bool = False,
     language: str = "auto",
     roman_urdu: bool = True,
+    use_gemini: bool = True,
 ) -> str:
-    """Transcribe all audio chunks using Gemini for Hindi/Urdu or Whisper otherwise."""
-    use_gemini = is_hindi_or_urdu(language)
+    """Transcribe all audio chunks using Gemini by default or Whisper when disabled."""
     full_transcript = ""
 
     for i, chunk in enumerate(chunks):
         print(f"Transcribing chunk {i + 1} ")
         text = transcribe_chunk(
-            chunk, translate=translate, use_gemini=use_gemini, roman_urdu=roman_urdu
+            chunk,
+            translate=translate,
+            use_gemini=use_gemini,
+            roman_urdu=roman_urdu,
+            language=language,
         )
         full_transcript += text + " "
 
@@ -63,11 +71,15 @@ def transcribe_all(
     return full_transcript.strip()
 
 
-# ── Gemini API fallback for Hindi / Urdu audio & video ───────────────────────
+# ── Gemini API multimodal transcription for audio & video ────────────────────
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 GEMINI_UPLOAD_URL = "https://generativelanguage.googleapis.com/upload/v1beta/files"
-GEMINI_FALLBACK_MODELS = ("gemini-3-flash-preview", "gemini-flash-latest")
+GEMINI_FALLBACK_MODELS = (
+    "gemini-3.6-flash",
+    "gemini-3-flash-preview",
+    "gemini-flash-latest",
+)
 HINDI_URDU_LANGUAGES = {"hi", "ur", "hindi", "urdu", "hinglish", "hi-in", "ur-in", "ur-pk"}
 INLINE_MAX_BYTES = 15 * 1024 * 1024
 
@@ -130,20 +142,46 @@ def _gemini_generate(parts: list[dict], generation_config: dict | None = None) -
     raise RuntimeError(last_error)
 
 
-def _transcription_prompt(translate: bool, roman_urdu: bool = True) -> str:
-    """Build the Gemini transcription/translation prompt."""
+def _transcription_prompt(
+    translate: bool, roman_urdu: bool = True, language: str = "auto"
+) -> str:
+    """Build the Gemini transcription/translation prompt for the selected language."""
     if translate:
         return (
             "Transcribe the full spoken content accurately and translate it into English. "
             "Return only the English transcript text without extra commentary."
         )
+
+    normalized = (language or "auto").strip().lower()
+    if is_hindi_or_urdu(normalized):
+        if roman_urdu:
+            return (
+                "Transcribe the full spoken Hindi/Urdu content accurately in Roman Urdu "
+                "(using Latin/English letters only, e.g., 'Main arz karoon ga...'). "
+                "Do not use Urdu/Arabic or Devanagari script. "
+                "Return only the Roman Urdu transcript text without extra commentary."
+            )
+        return (
+            "Transcribe the full spoken Hindi/Urdu content accurately in its original "
+            "script. Return only the transcript text without extra commentary."
+        )
+
+    if normalized in {"en", "english"}:
+        return (
+            "Transcribe the full spoken English content accurately. "
+            "Return only the transcript text without extra commentary."
+        )
+
     if roman_urdu:
         return (
-            "Transcribe the full spoken Hindi/Urdu content accurately in Roman Urdu "
-            "(using Latin/English letters only, e.g., 'Main arz karoon ga...'). "
-            "Do not use Urdu/Arabic or Devanagari script. "
-            "Return only the Roman Urdu transcript text without extra commentary."
+            "Transcribe the full spoken content accurately. "
+            "If the primary spoken language is Hindi or Urdu, write it in Roman Urdu "
+            "(using Latin/English letters only, e.g., 'Main arz karoon ga...') "
+            "rather than Urdu/Arabic or Devanagari script. "
+            "If it is in English or another language, transcribe it accurately in that "
+            "spoken language. Return only the transcript text without extra commentary."
         )
+
     return (
         "Transcribe the full spoken content accurately in its original language "
         "(Urdu, Hindi, or English). Return only the transcript text without extra commentary."
@@ -168,13 +206,20 @@ def detect_youtube_language(url: str) -> str:
 
 
 def transcribe_youtube_gemini(
-    url: str, translate: bool = False, roman_urdu: bool = True
+    url: str,
+    translate: bool = False,
+    roman_urdu: bool = True,
+    language: str = "auto",
 ) -> str:
     """Transcribe (or translate to English) a YouTube video directly via Gemini API."""
     return _gemini_generate(
         [
             {"fileData": {"fileUri": url}},
-            {"text": _transcription_prompt(translate, roman_urdu=roman_urdu)},
+            {
+                "text": _transcription_prompt(
+                    translate, roman_urdu=roman_urdu, language=language
+                )
+            },
         ]
     )
 
@@ -229,6 +274,9 @@ def _upload_gemini_file(file_path: str, mime_type: str) -> tuple[str, str]:
             break
         file_info = status_resp.json()
 
+    if file_info.get("state") == "FAILED":
+        raise RuntimeError(f"Gemini file processing failed: {file_info}")
+
     return file_name, file_info["uri"]
 
 
@@ -245,11 +293,16 @@ def _delete_gemini_file(file_name: str) -> None:
 
 
 def transcribe_audio_gemini(
-    audio_path: str, translate: bool = False, roman_urdu: bool = True
+    audio_path: str,
+    translate: bool = False,
+    roman_urdu: bool = True,
+    language: str = "auto",
 ) -> str:
-    """Transcribe (or translate to English) a local audio file via Gemini API."""
+    """Transcribe (or translate to English) a local audio/video file via Gemini API."""
     mime_type = mimetypes.guess_type(audio_path)[0] or "audio/wav"
-    prompt = _transcription_prompt(translate, roman_urdu=roman_urdu)
+    prompt = _transcription_prompt(
+        translate, roman_urdu=roman_urdu, language=language
+    )
 
     if os.path.getsize(audio_path) <= INLINE_MAX_BYTES:
         with open(audio_path, "rb") as fh:
@@ -279,23 +332,22 @@ def transcribe_video(
     language: str = "auto",
     roman_urdu: bool = True,
 ) -> str:
-    """Transcribe a YouTube link or local file, routing Hindi/Urdu videos to Gemini API."""
+    """Transcribe a YouTube link or local audio/video file directly via Gemini API."""
     if source.startswith(("http://", "https://")):
-        if is_hindi_or_urdu(language):
-            print("Hindi/Urdu video link selected. Transcribing with Gemini API...")
-            return transcribe_youtube_gemini(
-                source, translate=translate, roman_urdu=roman_urdu
-            )
+        print(
+            f"YouTube link selected ({language}). Transcribing directly with Gemini API ({GEMINI_MODEL})..."
+        )
+        return transcribe_youtube_gemini(
+            source, translate=translate, roman_urdu=roman_urdu, language=language
+        )
 
-        if language.strip().lower() == "auto":
-            detected = detect_youtube_language(source)
-            if is_hindi_or_urdu(detected):
-                print(
-                    f"Detected Hindi/Urdu video ({detected}). Transcribing with Gemini API..."
-                )
-                return transcribe_youtube_gemini(
-                    source, translate=translate, roman_urdu=roman_urdu
-                )
+    if os.path.isfile(source):
+        print(
+            f"Local media selected ({language}). Transcribing directly with Gemini API ({GEMINI_MODEL})..."
+        )
+        return transcribe_audio_gemini(
+            source, translate=translate, roman_urdu=roman_urdu, language=language
+        )
 
     from utils.audio_processor import process_input
 
